@@ -250,6 +250,7 @@ header .sub.lvl .mini{width:38px;height:38px;font-size:22px;font-weight:700;bord
 .tal-n{font-weight:700}
 .tal-i{margin:3px 0 0;font-size:14px;line-height:1.3;color:var(--muted)}
 .tal-i b{color:var(--ink);font-weight:600}.tal-i .badge{margin-left:0;vertical-align:1px}
+.badge{max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere}
 /* Nome talento: casella di ricerca con elenco filtrato */
 .tcb{position:relative}
 .tcb .tcb-n{font-family:var(--f-body);font-size:12px;letter-spacing:0;color:var(--muted);opacity:.8;margin-left:6px}
@@ -3350,7 +3351,7 @@ function load(){
     if (vecchio){ const st = migrate(JSON.parse(vecchio)); hadLocal = true; localStorage.setItem(KEY, JSON.stringify(st)); return st; } } catch(e){}
   return migrate(typeof STATO_SALVATO !== "undefined" ? JSON.parse(JSON.stringify(STATO_SALVATO)) : statoIniziale());
 }
-function save(){ state.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} queuePush(); if (typeof renderSide === "function") renderSide(); }
+function save(){ try { prefCongela(); } catch (er) {} state.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} queuePush(); if (typeof renderSide === "function") renderSide(); }
 state = load(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
 
 const $ = id => document.getElementById(id);
@@ -3652,6 +3653,12 @@ const pref = () => { const sp = (state && state.pref) || {};
   const r = Object.assign({}, PREF_DEF, sp);
   if (sp.cpref === undefined){ try { if (pg().classePref) r.cpref = true; } catch (er) {} }   // classe preferita già scelta: resta ON
   return r; };
+// Le preferenze di una scheda già in uso restano quelle che ha: le voci mancanti si fissano al valore di partenza attuale
+// (le preferenze nuove arrivano così con la loro partenza; un cambio di partenza futuro vale solo per le schede nuove)
+function prefCongela(){ if (!state) return false; const sp = state.pref || {}, full = pref(); let ch = !state.pref;
+  Object.keys(PREF_DEF).forEach(k => { if (!(k in sp)) ch = true; }); if (!sp.talOn) ch = true; if (!ch) return false;
+  state.pref = Object.assign(full, sp, { talOn: sp.talOn || { "Manuale di Gioco": true } }); delete state.pref.talOff; return true; }
+try { if (prefCongela()) localStorage.setItem(KEY, JSON.stringify(state)); } catch (er) {}
 // incantesimi che usano la vista Trasformazione/forme o la vista Evocazioni (e i loro popup)
 const incForme = n => { const k = keyInc(n); return k === "trasformazione" || k === "evoca sciame" || k === "ombra di una evocazione" || k === "forme animali" || k === "alterare se stesso" || !!FS_SP[k] || /^evoca (mostri|alleato naturale) (i|ii|iii|iv|v|vi|vii|viii|ix)$/.test(k); };
 const incAutoOk = n => { const v = pref().inc; return v === "tutti" || (v === "forme" && incForme(n)); };
@@ -6651,7 +6658,7 @@ function cardPF(cls = ""){
   const dash = cls === "d-pf", noteOn = !dash || pfNoteAperte();
   const titolo = dash ? `<button class="pftog" data-pfnote="1" aria-expanded="${noteOn}" title="Mostra/nascondi le note su ferite e condizioni">Punti ferita <span class="pfchev" aria-hidden="true">${noteOn ? "▾" : "▸"}</span></button>` : "Punti ferita";
   const maxF = pg().dvT ? `<label class="fld big"><span>Massimi</span><input type="text" id="${fid("pf.max")}" value="${esc(val("pf.max"))}" readonly tabindex="-1" class="auto" title="Calcolati dalla tabella Dadi vita (Combattimento › Punti ferita)"></label>` : F("pf.max","Massimi","big");
-  return card(titolo, `<div class="g3">${maxF}<label class="fld big"><span>Attuali</span><input type="text" data-k="pf.att" id="f-pf-att" value="${esc(val("pf.att"))}" placeholder="${esc(val("pf.max"))}" autocomplete="off"></label>${F("pf.tmp","Temporanei","big")}</div>
+  return card(titolo, `<div class="g3">${maxF}<label class="fld big"><span>Attuali</span><input type="text" data-k="pf.att" id="f-pf-att" value="${esc(val("pf.att"))}" placeholder="${esc(val("pf.max"))}" autocomplete="off"></label>${F("pf.tmp","Tempo&shy;ranei","big")}</div>
     ${(h => `<p class="hint" data-tmpris${h ? "" : " hidden"}>${h}</p>`)(tmpRisHtml())}
     <div class="pfbar" role="group" aria-label="Modifica punti ferita attuali">${btns}</div>
     ${pfStatoHtml()}
@@ -13324,6 +13331,12 @@ WIDE.addEventListener ? WIDE.addEventListener("change", placeGbar) : WIDE.addLis
 { const f = () => { document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px"); renderSide(); try { renderHstrip(); } catch (er) {} };
   SIDE.addEventListener ? SIDE.addEventListener("change", f) : SIDE.addListener(f); }
 window.addEventListener("resize", () => document.documentElement.style.setProperty("--hh", document.querySelector("header").offsetHeight + "px"));
+// l'intestazione cambia altezza anche senza ridimensionare la finestra (caratteri web caricati dopo, pulsante «Minimizza tutto», modalità):
+// la colonna laterale segue sempre l'altezza reale, senza lasciare una fascia vuota sotto le viste
+{ const hd = document.querySelector("header"); let hhUlt = 0;
+  const hhAgg = () => { const v = hd.offsetHeight; if (v && v !== hhUlt){ hhUlt = v; document.documentElement.style.setProperty("--hh", v + "px"); } };
+  if (window.ResizeObserver) new ResizeObserver(hhAgg).observe(hd);
+  try { document.fonts && document.fonts.ready.then(hhAgg); } catch (er) {} }
 
 // ===================== Sincronizzazione tra dispositivi =====================
 // Lo stato completo sta in un documento privato dell'utente (data/users/<id>/scheda) come stringa JSON.
@@ -13527,6 +13540,7 @@ document.addEventListener("click", e => { if (e.target.closest && e.target.close
 function tab(name){
   if (typeof flushSave === "function") flushSave();
   if (name === "scheda") name = subTab || "pg";
+  if (name === "gioco") name = "combat";   // vista «In gioco» tolta: si apre Combattimento
   if (!NAV.some(x => x[0] === name)) name = "incantesimi";
   if (senzaMagia() && (name === "incantesimi" || name === "evocazioni")) name = "poteri";
   if (name === "compagno" && !vistaCompagnoOn()) name = "poteri";
@@ -13554,6 +13568,7 @@ placeGbar();
 {
   const h = location.hash.slice(1); let t = null;
   try { t = localStorage.getItem(KEY + ":tab"); } catch(e){}
+  if (t === "gioco") t = "combat";   // vista «In gioco» tolta: si riapre Combattimento
   const ok = n => NAV.some(x => x[0] === n) || n === "scheda";
   tab(ok(h) ? h : (ok(t) ? t : "incantesimi"));
 }
