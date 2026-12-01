@@ -1,0 +1,44 @@
+{
+  "background_color": "#ffffff",
+  "dir": "ltr",
+  "display": "fullscreen",
+  "name": "PF1E-Charachter-Sheet",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "PF1E-CS",
+  "start_url": "https://ramrod77estreet.github.io/pf1e-character-sheet/",
+  "theme_color": "#000000",
+  "icons": [
+    {
+      "src": "https://ramrod77estreet.github.io/pf1e-character-sheet/icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192",
+      "isSquare": true,
+      "isPng": true,
+      "isWebp": false,
+      "isJpg": false,
+      "width": 192,
+      "is512x512": false,
+      "is256x256": false,
+      "is192x192": true
+    },
+    {
+      "src": "https://ramrod77estreet.github.io/pf1e-character-sheet/apple-touch-icon.png",
+      "type": "image/png",
+      "sizes": "180x180",
+      "isSquare": true,
+      "isPng": true,
+      "isWebp": false,
+      "isJpg": false,
+      "width": 180,
+      "is512x512": false,
+      "is256x256": false,
+      "is192x192": false
+    }
+  ],
+  "categories": [
+    "games",
+    "utilities"
+  ],
+  "description": "Useful for Pathfinder 1E tabletop RPG sessions, the app allows you to manage your character sheet—automating much of the process during gameplay—and quickly access information that would otherwise require consulting the rulebook."
+}
