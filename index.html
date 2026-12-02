@@ -990,6 +990,11 @@ header .top .cast.minall{align-self:center;padding:4px 10px;min-height:32px;font
 #gioco .gfx li{display:flex;align-items:center;gap:8px;justify-content:space-between;border-bottom:1px solid var(--line);padding:4px 0;font-size:16px}
 #gioco .gbtn{display:flex;gap:8px;flex-wrap:wrap}#gioco .gbtn .cast{min-height:44px}
 #gioco .garma .dnum{margin:6px 0}
+.mzr{border-top:1px solid var(--line);padding:10px 0 8px}.mzr:first-of-type{border-top:0;padding-top:0}
+.mzt{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;font-size:18px}.mzt small{color:var(--muted)}
+.mzq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0}.mzq input{width:72px;text-align:center;font-size:20px;font-weight:700}
+.mzq .chip{min-width:48px}
+.amun select{max-width:100%;font-size:16px}
 #gioco [data-gv]{cursor:pointer}
 [data-gv]{cursor:pointer}[data-gv].auto,[data-gv].gbperm{color:var(--accent)!important;font-style:italic}
 [data-gv].circ{color:var(--circ-oro)!important;text-decoration:underline dotted color-mix(in srgb, var(--circ-oro) 70%, transparent);text-underline-offset:4px}
@@ -6574,7 +6579,7 @@ const tbl = (head, rows, cls = "") => `<div class="tw"><table class="st ${cls}">
 const CARATT = [["for","FOR","Forza"],["des","DES","Destrezza"],["cos","COS","Costituzione"],["int","INT","Intelligenza"],["sag","SAG","Saggezza"],["car","CAR","Carisma"]];
 const TS = [["tempra","Tempra","COS"],["riflessi","Riflessi","DES"],["volonta","Volontà","SAG"]];
 const STAT_K = { FOR: "for", DES: "des", COS: "cos", INT: "int", SAG: "sag", CAR: "car" };
-const SUB = [["pg","Personaggio"],["combat","Combattimento"],["abilita","Abilità"],["armi","Armi"],["armature","Armature"],["talenti","Talenti"],["equip","Equipaggiamento"]];
+const SUB = [["pg","Personaggio"],["combat","Combattimento"],["abilita","Abilità"],["armi","Armi"],["armature","Armature"],["munizioni","Munizioni"],["talenti","Talenti"],["equip","Equipaggiamento"]];
 let subTab = (() => { try { return localStorage.getItem(KEY + ":sub") || "pg"; } catch(e){ return "pg"; } })();
 const AUTO_HINT = `<p class="hint"><i class="autoi">Colore e corsivo</i> = calcolato dalle regole (caratteristiche, livello, armatura, razza, talenti). Scrivi per sostituirlo, svuota il campo per tornare automatico.</p>`;
 
@@ -7342,7 +7347,8 @@ function cardArmaTop(){
   const gitt = val(k + ".gitt").trim(), mun = val(k + ".mun").trim(), munN = val(k + ".munN").trim(), munB = mun ? val(k + ".munB").trim() : "";
   const meta = [val(k + ".tipo"), gitt && !(mun || munN) ? "gittata " + gitt : ""].filter(x => x.trim()).map(esc).join(" · ");
   const nN = nval(munN);
-  const munRiga = mun || munN ? `<div class="amun">${gitt ? `<span>Gittata <b>${esc(gitt)}</b></span>` : ""}${mun ? `<span>Munizioni <b>${esc(mun)}</b>${munB && nval(munB) ? ` <small class="aqm" style="font-weight:700">(${esc(sgn(nval(munB)))} TxC e danni)</small>` : ""}</span>` : ""}${munN ? `<span class="amunn">Numero <b>${esc(munN)}</b><button class="cast" data-munusa="1" ${!nN ? "disabled" : ""} aria-label="Usa una munizione">USA</button></span>` : ""}</div>` : "";
+  const munRigaV = mun || munN ? `<div class="amun">${gitt ? `<span>Gittata <b>${esc(gitt)}</b></span>` : ""}${mun ? `<span>Munizioni <b>${esc(mun)}</b>${munB && nval(munB) ? ` <small class="aqm" style="font-weight:700">(${esc(sgn(nval(munB)))} TxC e danni)</small>` : ""}</span>` : ""}${munN ? `<span class="amunn">Numero <b>${esc(munN)}</b><button class="cast" data-munusa="1" ${!nN ? "disabled" : ""} aria-label="Usa una munizione">USA</button></span>` : ""}</div>` : "";
+  const munRiga = munFamArma((pg().armi || [])[0]) ? munRigaPrimaria(false) : munRigaV;
   // scelta dell'arma in uso fra tutte le armi della pagina Armi (sostituisce la vecchia tabella Altre armi)
   const scelta = selArma;
   return `<section class="card sk d-arma"><h3>Arma primaria</h3>${scelta}
@@ -7743,8 +7749,19 @@ function armMsInfo(i){ const e = armList()[i], m = e.ms && e.msp ? armMsDef(e.ms
 const armOggTipo = e => e.k === "scudo" ? "SCUDO" : "ARMATURA";
 const armOgg = e => { const n = norm(String(e && e.nome || "")); return n ? (state.oggetti || []).find(it => it && it.tipo === armOggTipo(e) && norm(it.n) === n) || null : null; };
 function armOggRiga(i){ const e = armList()[i], o = armOgg(e), nome = String(e.nome || "").trim();
-  if (o){ const np = (o.poteri || []).filter(x => x && String(x.n || "").trim()).length; return `<div class="wfull wdb"><span>In Oggetti magici: <b>${esc(o.n)}</b> <small class="hint">(${np} ${np === 1 ? "potere" : "poteri"}; i poteri valgono quando ${e.k === "scudo" ? "lo scudo è in uso ed equipaggiato" : "l'armatura è in uso ed equipaggiata"})</small></span></div>`; }
+  if (o){ const np = (o.poteri || []).filter(x => x && String(x.n || "").trim()).length; return `<div class="wfull wdb"><span>In Oggetti magici: <b>${esc(o.n)}</b> <small class="hint">(${np} ${np === 1 ? "potere" : "poteri"}; i poteri valgono quando ${e.k === "scudo" ? "lo scudo è in uso ed equipaggiato" : "l'armatura è in uso ed equipaggiata"}) · CREA IN OGGETTI MAGICI non disponibile: oggetto già collegato</small></span></div>`; }
   return `<div class="wfull wdb"><button class="chip" data-armzogg="${i}" ${nome ? "" : "disabled"}>CREA IN OGGETTI MAGICI</button><small class="hint">${nome ? "per aggiungere poteri extra: la voce si collega per nome (se cambi il nome qui, cambialo anche lì)" : "scrivi prima il nome"}</small></div>`; }
+// stessa cosa per le armi con «Arma magica» spuntata: voce gemella in Oggetti magici, tipo ARMA (MISCHIA) o ARMA (DISTANZA)
+const armaOggTipo = w => armaDistanza(w) ? "ARMA (DISTANZA)" : "ARMA (MISCHIA)";
+const armaOgg = w => { const n = norm(String(w && w.nome || "")); return n ? (state.oggetti || []).find(it => it && oggArma(it) && norm(it.n) === n) || null : null; };
+function armaOggRiga(i){ const w = (pg().armi || [])[i] || {}, o = armaOgg(w), nome = String(w.nome || "").trim();
+  if (o){ const np = (o.poteri || []).filter(x => x && String(x.n || "").trim()).length; return `<div class="wfull wdb"><span>In Oggetti magici: <b>${esc(o.n)}</b> <small class="hint">(${np} ${np === 1 ? "potere" : "poteri"}; i poteri valgono quando è l'arma primaria) · CREA IN OGGETTI MAGICI non disponibile: oggetto già collegato</small></span></div>`; }
+  if (!w.magica) return "";
+  return `<div class="wfull wdb"><button class="chip" data-armaogg="${i}" ${nome ? "" : "disabled"}>CREA IN OGGETTI MAGICI</button><small class="hint">${nome ? "per aggiungere poteri extra: la voce si collega per nome (se cambi il nome qui, cambialo anche lì)" : "scrivi prima il nome"}</small></div>`; }
+document.addEventListener("click", ev => { const b = ev.target.closest && ev.target.closest("[data-armaogg]"); if (!b) return;
+  const w = (pg().armi || [])[+b.dataset.armaogg]; if (!w || !String(w.nome || "").trim() || armaOgg(w)) return; flushSave();
+  (state.oggetti = state.oggetti || []).push({ id: nuovoId("g"), n: String(w.nome).trim(), tipo: armaOggTipo(w), desc: "", poteri: [{ id: nuovoId("p"), n: "", max: 1, freq: "giorno", txt: "" }] });
+  save(); renderAll(); toast(`${String(w.nome).trim()}: creata in Oggetti magici, aggiungi lì i poteri`); });
 let armzDel = false, armzDelArmed = null;
 function cardArmatura(i){
   const e = armList()[i], k = `armature.${i}`, sc = e.k === "scudo", r = armEff(e), inUso = armSelIdx(e.k) === i, nScu = armList().filter(x => x.k === e.k).length;
@@ -7907,14 +7924,15 @@ document.addEventListener("change", e => { const el = e.target; if (!el || !el.d
 function cardArma(i){
   const k = `armi.${i}`;
   if (pathGet(pg(), k + ".munB") == null && val(k + ".mun").trim() && munBonusDa(val(k + ".mun"))) pathSet(pg(), k + ".munB", munBonusDa(val(k + ".mun")));
-  const body = `<p class="wsum" id="wsum-${i}">${wsumHtml(i)}</p><div class="g4 wg">${F(k + ".nome", "Arma", "wfull")}${armaDbRiga(i)}
+  const body = `<p class="wsum" id="wsum-${i}">${wsumHtml(i)}</p><div class="g4 wg">${F(k + ".nome", "Arma", "wfull")}${armaDbRiga(i)}${armaOggRiga(i)}
       <div class="wfull wqual" role="group" aria-label="Qualità dell'arma"><label class="check"><input type="checkbox" data-c="${k}.magica" ${pathGet(pg(), k + ".magica") ? "checked" : ""}>Arma magica</label><label class="check${(armaMs(i) || {}).perf ? " dis" : ""}"${(armaMs(i) || {}).perf ? ` title="${esc(armaMs(i).n)}: sempre perfetta"` : ""}><input type="checkbox" data-c="${k}.perfetta" ${pathGet(pg(), k + ".perfetta") || (armaMs(i) || {}).perf ? "checked" : ""} ${(armaMs(i) || {}).perf ? "disabled" : ""}>Arma perfetta</label><label class="check" title="Rotta: −2 ai tiri per colpire e ai danni, critico solo con 20 naturale e ×2"><input type="checkbox" data-c="${k}.rotto" ${pathGet(pg(), k + ".rotto") ? "checked" : ""}>Arma rotta</label>${selDnCar(k)}</div>${val(k + ".nome").trim() ? armaMatRiga(i) : ""}${rottaNota(i).replace('<p class="hint rzn">', '<p class="hint rzn wfull">')}
       ${F(k + ".crit", "Critico (minaccia)")}${F(k + ".molt", "Moltiplicatore")}</div>
     ${tbl(["", "BAB / Dado", "Caratt.", "Talenti", "Magia", "Altro"],
       `<tr><th class="rh">Per colpire</th>${C(k + ".tc.bab","TxC BAB")}${C(k + ".tc.stat","TxC caratteristica")}${C(k + ".tc.tal","TxC talenti")}${C(k + ".tc.mag","TxC magia")}${C(k + ".tc.alt","TxC altro")}</tr>
        <tr><th class="rh">Danno</th>${C(k + ".dn.arma","Danno: dado dell'arma")}${C(k + ".dn.stat","Danno caratteristica")}${C(k + ".dn.tal","Danno talenti")}${C(k + ".dn.mag","Danno magia")}${C(k + ".dn.alt","Danno altro")}</tr>`, "arm")}
-    <div class="g4 wg galign${val(k + ".gitt").trim() || val(k + ".mun").trim() ? " conkeep" : ""}">${F(k + ".gitt", "Gittata (solo armi a distanza)", val(k + ".gitt").trim() ? "keep" : "")}${F(k + ".mun", "Munizioni", val(k + ".mun").trim() ? "keep" : "")}${F(k + ".tipo", "Tipo di danno", "w2")}</div>
-    <div class="g4 wg">${F(k + ".munN", "Numero munizioni")}${F(k + ".munB", "Bonus magia")}</div>
+    ${(() => { const mc = munCampoArma(i); return mc != null ? `<div class="g4 wg galign conkeep">${F(k + ".gitt", "Gittata (solo armi a distanza)", "keep")}${F(k + ".tipo", "Tipo di danno")}${mc}</div>`
+      : `<div class="g4 wg galign${val(k + ".gitt").trim() || val(k + ".mun").trim() ? " conkeep" : ""}">${F(k + ".gitt", "Gittata (solo armi a distanza)", val(k + ".gitt").trim() ? "keep" : "")}${F(k + ".mun", "Munizioni", val(k + ".mun").trim() ? "keep" : "")}${F(k + ".tipo", "Tipo di danno", "w2")}</div>
+    <div class="g4 wg">${F(k + ".munN", "Numero munizioni")}${F(k + ".munB", "Bonus magia")}</div>`; })()}
     ${TA(k + ".note", "Note", 2)}`;
   const del = armiDel && i < (pg().armi || []).length ? `<div class="bar delbar"><button class="chip danger" data-armdel="${i}">${armDelArmed === i ? "SICURO? ELIMINA" : "ELIMINA"}</button></div>` : "";
   const saHint = i === 0 && !val(k + ".nome").trim() ? `<p class="hint">Riga 1 vuota: l'arma primaria è l'<b>Attacco senza armi</b> (${esc(val("senzaArmi.tc.tot") || "—")} per colpire · ${esc(val("senzaArmi.dn.tot") || "—")} danni). Scrivi il nome di un'arma per sostituirlo.</p>` : "";
@@ -9563,9 +9581,10 @@ function cardEcirc(){
 let concToastT = 0;
 function terminaTuttiEffetti(){ clearTimeout(concToastT); const on = effettiAttivi(); on.forEach(([, , f]) => f()(" ")); return on.map(x => x[1]); }
 function interrompiEffetti(){
-  const on = effettiAttivi(); if (!on.length){ toast("Nessun effetto attivo"); return; }
+  const recDopo = () => { try { if (Object.values(munUsate()).some(x => x > 0)) setTimeout(munRecuperoChiedi, 50); } catch (er) {} };   // fine scontro: recupero munizioni
+  const on = effettiAttivi(); if (!on.length){ toast("Nessun effetto attivo"); recDopo(); return; }
   on.forEach(([, , f]) => f()(" "));
-  toast("Effetti interrotti: " + on.map(x => x[1]).join(", "));
+  toast("Effetti interrotti: " + on.map(x => x[1]).join(", ")); recDopo();
 }
 function attaccoPoderoso(){
   const ha = (pg().talenti || []).some(t => /attacco poderoso/i.test(t.desc || ""));
@@ -9962,7 +9981,7 @@ function schedaTalenti(){
   </div>`;
 }
 const INV_CAT = [
-  ["armi", "Armi e munizioni"], ["magici", "Oggetti magici"], ["pozioni", "Pozioni e alchemici"], ["pergamene", "Pergamene"],
+  ["armi", "Armi, munizioni e armatura"], ["magici", "Oggetti magici"], ["pozioni", "Pozioni e alchemici"], ["pergamene", "Pergamene"],
   ["bacchette", "Bacchette e bastoni"], ["strumenti", "Strumenti"], ["vettovaglie", "Vettovaglie"], ["varie", "Varie"]
 ];
 let invOpen = (() => { try { return JSON.parse(localStorage.getItem(KEY + ":invOpen") || "{}"); } catch(e){ return {}; } })();
@@ -9972,11 +9991,253 @@ const POS = [["indossato", "Indossato"], ["zaino", "Zaino"], ["casa", "Casa"]];
 const kg = x => (Math.round(x * 100) / 100).toLocaleString("it-IT", { maximumFractionDigits: 2 });
 const pesoRiga = r => (nval(r.peso) || 0) * (nval(r.q) ?? 1);
 const posLabel = r => { const on = POS.filter(([k]) => r[k]); return on.length ? on.map(([, n]) => n).join(" + ") : "—"; };
+// DB munizioni (pagine golarion.altervista.org caricate dall'utente il 02/12/2026); fam = famiglia di compatibilità; o = sigla come in ARMI_DB (O = orientale)
+const MUN_DB = [{"id": "dardi-cerbottana", "n": "Dardi per Cerbottana", "conf": 10, "costo": "5 ma", "peso": "—", "w": "Armi/Dardi_per_Cerbottana", "fam": "dardo-cerbottana", "d": "I dardi sottili e leggeri usati in una cerbottana in genere sono fatti di legno duro con alette stabilizzatrici di piume o pelliccia. Un dardo generalmente viene caricato dall'estremità posteriore subito prima di essere scagliato."}, {"id": "dardi-kestros", "n": "Dardi da Kestros", "conf": 10, "costo": "5 mo", "peso": "2,5 kg", "w": "Armi/Dardi_da_Kestros", "fam": "dardo-kestros", "d": "Questo dardo, destinato a essere lanciato con un Kestros è costituito da una punta di metallo pesante di circa 22 cm di lunghezza attaccata a un manico di legno lungo circa 30 cm, ornato con piume che fungono da stabilizzatori. Se usato come arma da mischia, è un'arma improvvisata leggera (penalità -4 ai tiri per colpire) e infligge danni come un Pugnale della sua taglia (moltiplicatore per il critico x2). I dardi da kestros vengono venduti in una faretra che ne contiene 10."}, {"id": "dardo-propulsore", "n": "Dardo da Propulsore", "conf": 1, "costo": "1 mo", "peso": "1 kg", "w": "Armi/Dardo_da_Propulsore", "fam": "dardo-propulsore", "d": "I dardi da propulsore sono pressoché identici a un Giavellotto, ma sono dotati di piume. Se scagliati senza un Propulsore, vengono considerati come un Giavellotto.", "nota": "Senza propulsore si usa come un Giavellotto."}, {"id": "dardi-piuma", "n": "Dardo Piuma", "conf": 10, "costo": "1 mo", "peso": "—", "w": "Armi/Dardi_Piuma", "fam": "dardo-piuma", "d": "Questi dardi, estremamente piccoli e leggeri, funzionano come quelli delle Cerbottane, ma vengono utilizzati per somministrare Veleni in modo furtivo invece di infliggere danni. Quando si colpisce con un dardo, il veleno viene iniettato nel bersaglio mentre il dardo si frantuma e cade, lasciando la ferita difficile da individuare. Qualsiasi Riduzione del Danno, Durezza o protezione simile impedisce al Dardo Piuma di iniettare il veleno. Chiunque esamini il bersaglio deve superare una prova di Percezione con CD 20 per trovare la ferita da puntura, mentre per trovare il dardo stesso nel punto in cui è caduto è necessario superare una prova di Percezione con CD 15. Queste munizioni possono essere utilizzate sia nelle Cerbottane che nei Sparadardi da Polso.", "nota": "Nessun danno: inietta il veleno; RD o Durezza lo impediscono."}, {"id": "frecce", "n": "Frecce", "conf": 20, "costo": "1 mo", "peso": "1,5 kg", "w": "Armi/Frecce", "fam": "freccia", "d": "Una freccia utilizzata come arma da mischia è considerata un’arma leggera improvvisata (penalità –4 al tiro per colpire) e infligge danni come un Pugnale della stessa taglia (critico x2). Le frecce vengono vendute in faretre di cuoio in grado di contenerne 20."}, {"id": "frecce-alleggerite", "n": "Frecce Alleggerite", "conf": 20, "costo": "2 mo", "peso": "1,5 kg", "w": "Armi/Frecce_Alleggerite", "fam": "freccia", "d": "Queste frecce hanno un'asta leggera e piume speciali che ne aumentano la gittata. L'incremento di gittata di una freccia alleggerita aumenta di 6 metri con un Arco Lungo e di 3 metri con un Arco Corto. Infliggono danno come fossero di una categoria di taglia inferiore.", "nota": "Gittata +6 m con arco lungo, +3 m con arco corto; danni di una taglia inferiore."}, {"id": "frecce-bambu", "n": "Frecce di Bambù", "conf": 10, "costo": "1 mo", "peso": "0,25 kg", "w": "Armi/Frecce_di_Bamb%C3%B9", "fam": "freccia-bambu", "d": "Queste frecce lunghe trenta centimetri sono usate come munizioni per i Tubi Lancia Frecce. Come armi da mischia improvvisate infliggono danni equivalenti a un Guanto d'Arme Chiodato. Sono vendute in un tubo di bambù che contiene 10 frecce."}, {"id": "frecce-fischianti", "n": "Frecce Fischianti", "conf": 20, "costo": "2 mo", "peso": "1,5 kg", "w": "Armi/Frecce_Fischianti", "fam": "freccia", "d": "Queste frecce sono dotate di scanalature e piumaggi specificatamente concepiti per emettere un gemito stridulo udibile fino a 150 metri dalla loro traiettoria. Si vendono in gruppi di 20.", "nota": "Sibilo udibile fino a 150 m dalla traiettoria.", "o": "O"}, {"id": "frecce-punta-ferro", "n": "Frecce con Punta di Ferro da Tiro Lungo", "conf": 20, "costo": "1 mo", "peso": "2 kg", "w": "Armi/Frecce_con_Punta_di_Ferro_da_Tiro_Lungo", "fam": "freccia", "d": "Questo frecce, usate tatticamente negli attacchi a lungo raggio sulle truppe, hanno pesanti punte di ferro che consentono alle frecce di coprire vaste distanze, ma scarse nell'infliggere danni. Le frecce con punta di ferro da tiro lungo aumentano l'incremento di gittata del loro arco di 3 metri, ma subiscono penalità -1 ai danni per un incremento di gittata (con un minimo di 1 danno). Sono venduti in faretre di cuoio che ne contengono 20.", "nota": "Gittata +3 m; −1 ai danni per ogni incremento di gittata (minimo 1).", "o": "O"}, {"id": "frecce-smussate", "n": "Frecce Smussate", "conf": 20, "costo": "2 mo", "peso": "1,5 kg", "w": "Armi/Frecce_Smussate", "fam": "freccia", "d": "Queste frecce sono dotate di una punta di legno arrotondata che infligge danni contundenti invece che perforanti. Un arciere può utilizzare una freccia smussata per infliggere Danni Non Letali (con la consueta penalità –4 dovuta per utilizzare un'arma che infligge danni letali per infliggere Danni Non Letali).", "nota": "Danni contundenti; non letali con −4 a colpire."}, {"id": "freccia-fumogena", "n": "Freccia Fumogena", "conf": 1, "costo": "10 mo", "peso": "—", "w": "Armi/Freccia_Fumogena", "fam": "freccia", "d": "Questa freccia è in realtà un Bastone di Fumo che può essere tirato con un arco. Lascia una scia di fumo mentre è in volo e crea un cubo di fumo di 1,5 metri quando colpisce. A parte questo, funziona come una normale freccia in termini di danno, gittata e così via.", "nota": "Crea un cubo di fumo di 1,5 m dove colpisce."}, {"id": "proiettili-fionda", "n": "Proiettili per Fionda", "conf": 10, "costo": "1 ma", "peso": "2,5 kg", "w": "Armi/Proiettili_per_Fionda", "fam": "proiettile", "d": "I proiettili per fionda sono delle semplici sfere di piombo, create per essere usate da una Fionda o da un Bastone Fionda Halfling. Sono venduti in borse di cuoio in grado di contenerne 10."}, {"id": "quadrelli", "n": "Quadrelli da Balestra", "conf": 10, "costo": "1 mo", "peso": "0,5 kg", "w": "Armi/Quadrelli_da_Balestra", "fam": "quadrello", "d": "Un quadrello da balestra usato come arma da mischia è considerato un'arma leggera improvvisata (penalità –4 al tiro per colpire) e infligge danni come un Pugnale della stessa taglia (critico x2). I quadrelli vengono venduti in astucci di legno in grado di contenerne 10. Tutte le balestre tranne le balestre a ripetizione usano questo tipo di quadrelli, talvolta chiamati \"frecce da balestra\"."}, {"id": "quadrelli-rip", "n": "Quadrelli da Balestra a Ripetizione", "conf": 5, "costo": "1 mo", "peso": "0,5 kg", "w": "Armi/Quadrelli_da_Balestra_a_Ripetizione", "fam": "quadrello-rip", "d": "Questi quadrelli sono progettati per riempire l'astuccio di una balestra a ripetizione. Sono leggermente più costosi dei normali Quadrelli da Balestra e vengono venduti in multipli di 5 anziché di 10 (per via della capacità dell'astuccio per quadrelli)."}];
+// arma (nome ARMI_DB) → famiglie di munizioni compatibili
+const MUN_COMP = {"Arco Corto": ["freccia"], "Arco Corto Composito": ["freccia"], "Arco Lungo": ["freccia"], "Arco Lungo Composito": ["freccia"], "Tubo Lancia Frecce": ["freccia-bambu"], "Balestra Leggera": ["quadrello"], "Balestra Pesante": ["quadrello"], "Balestra Doppia": ["quadrello"], "Balestra a Mano": ["quadrello"], "Balestra Subacquea Leggera": ["quadrello"], "Balestra Subacquea Pesante": ["quadrello"], "Sparadardi da Polso Pesante": ["quadrello"], "Balestra a Ripetizione Leggera": ["quadrello-rip"], "Balestra a Ripetizione Pesante": ["quadrello-rip"], "Balestra a Ripetizione a Mano": ["quadrello-rip"], "Fionda": ["proiettile"], "Bastone Fionda Halfling": ["proiettile"], "Cerbottana": ["dardo-cerbottana", "dardo-piuma"], "Sparadardi da Polso": ["dardo-cerbottana", "dardo-piuma"], "Kestros": ["dardo-kestros"], "Propulsore": ["dardo-propulsore"]};
+// casi speciali: Amentum usa i Giavellotti (quantità dell'arma), Tubo della Polvere Velenosa si carica con 3 dosi di veleno della vista Veleni
+const MUN_SPEC = {"Amentum": {"arma": "Giavellotto"}, "Tubo della Polvere Velenosa": {"veleni": true, "dosi": 3}};
+// ===== MUNIZIONI (Combattimento › Munizioni) =====
+// scorte: pg().munz = [{ id, t (id MUN_DB), n (nome proprio), q, b (bonus magico), indossato/zaino/casa, note }]
+// ogni arma da tiro sceglie la scorta in uso (w.munS); TIRO scala 1 e conta le munizioni usate nello scontro (pg().munUsate) per il recupero
+MUN_DB.push({ id: "giavellotti", n: "Giavellotti", conf: 1, costo: "1 mo", peso: "1 kg", w: "Armi/Giavellotto", fam: "giavellotto", d: "Giavellotti lanciati con l'Amentum (si possono anche lanciare a mano come arma)." });
+MUN_COMP["Amentum"] = ["giavellotto"];
+const MUN_FAM_N = { "freccia": "Frecce", "freccia-bambu": "Frecce di bambù", "quadrello": "Quadrelli da balestra", "quadrello-rip": "Quadrelli per balestra a ripetizione", "proiettile": "Proiettili per fionda",
+  "dardo-cerbottana": "Dardi per cerbottana", "dardo-piuma": "Dardi piuma", "dardo-kestros": "Dardi da kestros", "dardo-propulsore": "Dardi da propulsore", "giavellotto": "Giavellotti" };
+const MUN_FAM_ORD = Object.keys(MUN_FAM_N);
+const munL = () => { const p = pg(); if (!Array.isArray(p.munz)) p.munz = []; return p.munz; };
+const munDb = id => MUN_DB.find(x => x.id === id) || null;
+const munFam = s => (munDb(s && s.t) || {}).fam || "";
+const munNome = s => String((s && s.n) || "").trim() || (munDb(s && s.t) || {}).n || "Munizioni";
+const munById = id => munL().find(s => s.id === id) || null;
+const munArmaKey = w => { if (!w) return null; const d = String(w.db || "").trim(); if (d && MUN_COMP[d]) return d; const n = String(w.nome || "").toLowerCase();
+  return Object.keys(MUN_COMP).sort((a, b) => b.length - a.length).find(k => n.includes(k.toLowerCase())) || null; };
+const munFamArma = w => { const k = munArmaKey(w); return k ? MUN_COMP[k] : null; };
+const munCompat = w => { const f = munFamArma(w); return f ? munL().filter(s => f.includes(munFam(s))) : []; };
+const munArmeDi = s => (pg().armi || []).filter(w => w && String(w.nome || "").trim() && (munFamArma(w) || []).includes(munFam(s))).map(w => w.nome.trim());
+const munPezzoKg = s => { const d = munDb(s.t); if (!d) return 0; const k = parseFloat(String(d.peso).replace(",", ".")) || 0; return k / (d.conf || 1); };
+const munUsate = () => { const p = pg(); if (!p.munUsate || typeof p.munUsate !== "object") p.munUsate = {}; return p.munUsate; };
+const munNuovoId = () => "mz" + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+const munNorm = x => String(x || "").toLowerCase().replace(/\+\s*\d+/g, "").replace(/\s+/g, " ").trim();
+const MUN_RE_INV = /^(quadrell|frecc|proiettil|dard[io] (per|da|piuma)|giavellott)/i;
+// le armi collegate prendono nome, numero e bonus dalla scorta (così restano validi i calcoli già esistenti)
+function munSync(){ (pg().armi || []).forEach(w => { if (!w || !w.munS) return; const s = munById(w.munS); if (!s || !(munFamArma(w) || []).includes(munFam(s))){ delete w.munS; return; }
+  w.mun = munNome(s); w.munN = String(Math.max(0, +s.q || 0)); w.munB = +s.b ? "+" + (+s.b) : ""; w.usaMun = true; }); }
+// una sola volta: le munizioni scritte nelle armi e nelle righe di Equipaggiamento diventano scorte
+function munMigra(){ const p = pg(); if (p.munMig) return; p.munMig = 1; const L = munL();
+  const tipoDa = (fams, nome) => { const n = String(nome || "").toLowerCase(); const c = MUN_DB.filter(d => fams.includes(d.fam));
+    return (c.find(d => n.includes(d.n.toLowerCase().replace(/^(frecce|freccia)\s+/, ""))  && d.id !== "frecce") || c.find(d => ["frecce", "quadrelli", "quadrelli-rip", "proiettili-fionda", "dardi-cerbottana", "dardi-kestros", "dardo-propulsore", "frecce-bambu", "giavellotti"].includes(d.id)) || c[0] || {}).id || ""; };
+  (p.armi || []).forEach(w => { const f = munFamArma(w); if (!f || w.munS) return; const nome = String(w.mun || "").trim(), q = nval(w.munN);
+    if (!nome && q == null) return; const b = nval(w.munB) || 0;
+    const s = { id: munNuovoId(), t: tipoDa(f, nome), n: nome.replace(/\s*\+\s*\d+\s*$/, "").replace(/\s+/g, " ").trim(), q: q || 0, b, zaino: true };
+    { const dn = munNorm((munDb(s.t) || {}).n); if (!munNorm(s.n) || dn.startsWith(munNorm(s.n))) s.n = ""; }
+    L.push(s); w.munS = s.id; });
+  const inv = p.inv || [];
+  for (let i = inv.length - 1; i >= 0; i--){ const r = inv[i]; if (!r || !MUN_RE_INV.test(String(r.desc || "").trim())) continue;
+    const pos = { indossato: !!r.indossato, zaino: !!r.zaino, casa: !!r.casa }; if (!pos.indossato && !pos.zaino && !pos.casa) pos.zaino = true;
+    const giaS = L.find(s => munNorm(munNome(s)) === munNorm(r.desc));
+    if (giaS){ Object.assign(giaS, pos); }
+    else { const fam = MUN_DB.find(d => munNorm(r.desc).startsWith(munNorm(d.n).split(" ")[0])) || null; const b = nval(munBonusDa(r.desc)) || 0;
+      L.push(Object.assign({ id: munNuovoId(), t: fam ? fam.id : "frecce", n: String(r.desc).replace(/\s*\+\s*\d+\s*$/, "").trim(), q: nval(r.q) ?? 1, b }, pos)); }
+    inv.splice(i, 1); }
+}
+// munizioni che cambiano i valori dell'arma: gittata, dado dei danni, tipo di danno (valore base conservato e ripristinato)
+const DADO_GIU = { "1d2": "1", "1d3": "1d2", "1d4": "1d3", "1d6": "1d4", "1d8": "1d6", "1d10": "1d8", "1d12": "1d10", "2d4": "1d6", "2d6": "1d10", "2d8": "2d6", "2d10": "2d8", "3d6": "2d6", "3d8": "2d8" };
+function munEffetti(w){ const s = w && w.munS ? munById(w.munS) : null; if (!s) return null; const k = munArmaKey(w) || "", lungo = /Lungo/.test(k), corto = /Corto/.test(k);
+  if (s.t === "frecce-alleggerite") return { g: lungo ? 6 : corto ? 3 : 0, giu: true, n: "Frecce Alleggerite" };
+  if (s.t === "frecce-punta-ferro") return { g: 3, n: "Frecce con Punta di Ferro da Tiro Lungo" };
+  if (s.t === "frecce-smussate") return { tipo: "Contundente", n: "Frecce Smussate" };
+  return null; }
+function munEffApplica(){ (pg().armi || []).forEach((w, i) => { if (!w) return; const k = `armi.${i}`, e = munEffetti(w), B = w.munBase || {};
+  const campi = [["gitt", e && e.g ? v => { const n = parseFloat(String(v).replace(",", ".")); return isNaN(n) ? v : String(n + e.g).replace(".", ",") + " m"; } : null, e && `${e.n}: gittata +${e.g} m`],
+    ["dn.arma", e && e.giu ? v => DADO_GIU[String(v).trim().toLowerCase().replace(/\s/g, "")] || v : null, e && `${e.n}: danni di una taglia inferiore`],
+    ["tipo", e && e.tipo ? () => e.tipo : null, e && `${e.n}: danni contundenti`]];
+  campi.forEach(([c, f, why]) => { const key = k + "." + c;
+    if (f){ if (!(c in B)) B[c] = isMan(key) ? null : String(pathGet(w, c) ?? ""); if (B[c] == null) return; applyAuto(key, f(B[c]), why); }
+    else if (c in B){ if (B[c] != null && !isMan(key)) pathSet(w, c, B[c]); delete B[c]; AUTOKEYS.delete(key); delete AUTOWHY[key];
+      const el = document.getElementById(fid(key)); if (el){ el.classList.remove("auto"); el.title = ""; el.value = String(pathGet(w, c) ?? ""); } } });
+  if (Object.keys(B).length) w.munBase = B; else delete w.munBase; }); }
+function munPeso(){ let addosso = 0, casa = 0; munL().forEach(s => { const p = munPezzoKg(s) * Math.max(0, +s.q || 0); if (s.indossato || s.zaino) addosso += p; else if (s.casa) casa += p; else addosso += p; }); return { addosso, casa }; }
+// TIRO: scala 1 munizione dalla scorta dell'arma i (o dal vecchio campo numero se non è collegata)
+function munTiro(i = 0){ const w = (pg().armi || [])[i]; if (!w) return;
+  if (w.munS){ const s = munById(w.munS); if (!s || !(+s.q > 0)){ toast("Munizioni esaurite"); return; } s.q = +s.q - 1; const u = munUsate(); u[s.id] = (u[s.id] || 0) + 1;
+    munSync(); save(); renderAll(); toast(`${munNome(s)}: ne restano ${s.q}`); if (s.q === 0) toast("Munizioni esaurite"); return; }
+  const n = nval(w.munN); if (n > 0){ w.munN = String(n - 1); save(); renderAll(); if (n - 1 === 0) toast("Munizioni esaurite"); } }
+// recupero a fine scontro: una tendina per ogni tipo usato
+function munRecuperoChiedi(){ const u = munUsate(), ids = Object.keys(u).filter(id => u[id] > 0 && munById(id)); if (!ids.length){ toast("Nessuna munizione usata da recuperare"); return; }
+  const opz = `<datalist id="mzrecl"><option value="Nessuna">${[1,2,3,4,5,6,7,8,9,10].map(n => `<option value="${n}">`).join("")}</datalist>`;
+  const righe = ids.map(id => { const s = munById(id); return `<label class="fld" style="margin:8px 0"><span>${esc(munNome(s))}${+s.b ? ` (${sgn(+s.b)})` : ""} · usate ${u[id]}</span>
+    <input type="text" inputmode="numeric" list="mzrecl" data-mzrec="${esc(id)}" placeholder="Nessuna" autocomplete="off" data-gioco-ok="1"></label>`; }).join("");
+  showSheet("Recupero munizioni", `<p style="margin:0 0 6px">Se hai recuperato munizioni non a bersaglio indicami quante.</p>${opz}${righe}
+    <div class="bar" style="margin-top:12px"><button class="chip" data-mzrecok="1">CONFERMA</button><button class="chip" data-mzrecno="1">NESSUNA</button></div>`); }
+function munRecuperoApplica(nessuna){ const u = munUsate(); let tot = 0;
+  if (!nessuna) document.querySelectorAll("#shBody [data-mzrec]").forEach(inp => { const s = munById(inp.dataset.mzrec); const n = Math.max(0, Math.min(u[inp.dataset.mzrec] || 0, parseInt(String(inp.value).replace(/\D/g, ""), 10) || 0));
+    if (s && n){ s.q = (+s.q || 0) + n; tot += n; } });
+  pg().munUsate = {}; munSync(); save(); $("scrim").hidden = true; renderAll(); toast(tot ? `Recuperate ${tot} munizioni` : "Nessuna munizione recuperata"); }
+// riga munizioni per Arma primaria e cruscotto (solo arma da tiro collegata o con munizioni)
+function munRigaPrimaria(compatta){ const w = (pg().armi || [])[0]; if (!w || !String(w.nome || "").trim() || !armaDistanza(w)) return "";
+  const s = w.munS ? munById(w.munS) : null, fam = munFamArma(w), n = s ? +s.q || 0 : nval(w.munN);
+  if (!s && n == null && !fam) return "";
+  const nome = s ? munNome(s) + (+s.b ? ` (${sgn(+s.b)})` : "") : String(w.mun || "").trim();
+  const rec = Object.values(munUsate()).some(x => x > 0) ? `<button class="cast" data-mzrecchiedi="1">RECUPERA</button>` : "";
+  const sel = fam ? (() => { const C = munCompat(w); return C.length ? `<select data-mzsel="0" aria-label="Munizioni in uso" data-gioco-ok="1"><option value="">— nessuna —</option>${C.map(c => `<option value="${esc(c.id)}" ${c.id === w.munS ? "selected" : ""}>${esc(munNome(c))}${+c.b ? " " + sgn(+c.b) : ""} (${+c.q || 0})</option>`).join("")}</select>` : ""; })() : "";
+  if (!sel && !nome) return fam ? `<div class="amun"><span>Munizioni: nessuna scorta collegata · <button class="name" data-mzgo="1">Munizioni</button></span></div>` : "";
+  const nota = s && (munDb(s.t) || {}).nota ? `<p class="hint rzn" style="margin:4px 0 0"><b class="nman">${esc((munDb(s.t) || {}).n)}</b> - ${esc(munDb(s.t).nota)}</p>` : "";
+  return `<div class="amun"><span>Munizioni ${sel || `<b>${esc(nome)}</b>`}</span><span class="amunn">Rimaste <b>${n ?? "—"}</b><button class="cast" data-mztiro="0" ${!(n > 0) ? "disabled" : ""} aria-label="Tira una munizione">TIRO</button>${rec}</span></div>${compatta ? "" : nota}`; }
+// campo munizioni nella tabella di un'arma (vista Armi)
+function munCampoArma(i){ const w = (pg().armi || [])[i], k = `armi.${i}`;
+  if (munArmaKey(w) === "Tubo della Polvere Velenosa") return `<p class="hint wfull">Si carica con <b>3 dosi di veleno</b> a inalazione o a contatto: le dosi si gestiscono in <button class="name" data-mzveleni="1">Equipaggiamento › Veleni</button>.</p>`;
+  const fam = munFamArma(w); if (!fam) return null;
+  const C = munCompat(w);
+  return `<label class="fld w2"><span>Munizioni in uso</span><select data-mzsel="${i}" data-gioco-ok="1"><option value="">— nessuna —</option>${C.map(c => `<option value="${esc(c.id)}" ${c.id === w.munS ? "selected" : ""}>${esc(munNome(c))}${+c.b ? " " + sgn(+c.b) : ""} · ${+c.q || 0}</option>`).join("")}</select></label>
+    <p class="hint wfull" style="margin:0">Compatibili: ${fam.map(f => esc(MUN_FAM_N[f] || f)).join(", ")}. ${C.length ? "" : "Nessuna scorta: aggiungila in "}<button class="name" data-mzgo="1">Combattimento › Munizioni</button></p>`; }
+// vista
+let munDelArmed = null;
+function schedaMunizioni(){ munMigra(); munSync(); const L = munL(), u = munUsate();
+  const armiTiro = (pg().armi || []).filter(w => w && String(w.nome || "").trim() && munFamArma(w));
+  const gruppi = MUN_FAM_ORD.map(f => [f, L.map((s, i) => [s, i]).filter(([s]) => munFam(s) === f)]).filter(([, r]) => r.length);
+  const altri = L.map((s, i) => [s, i]).filter(([s]) => !MUN_FAM_N[munFam(s)]);
+  if (altri.length) gruppi.push(["", altri]);
+  const tipoSel = (s, i) => `<select data-mz="${i}.t" data-gioco-ok="1">${MUN_FAM_ORD.map(f => `<optgroup label="${esc(MUN_FAM_N[f])}">${MUN_DB.filter(d => d.fam === f).map(d => `<option value="${d.id}" ${d.id === s.t ? "selected" : ""}>${esc(d.n)}${d.o ? " (O)" : ""}</option>`).join("")}</optgroup>`).join("")}</select>`;
+  const posSel = (s, i) => { const v = s.casa && !s.zaino && !s.indossato ? "casa" : s.indossato ? "indossato" : "zaino";
+    return `<select data-mz="${i}.pos" data-gioco-ok="1">${POS.map(([k, n]) => `<option value="${k}" ${k === v ? "selected" : ""}>${n}</option>`).join("")}</select>`; };
+  const riga = (s, i) => { const d = munDb(s.t) || {}, armi = munArmeDi(s), usate = u[s.id] || 0;
+    return `<div class="mzr">
+      <div class="mzt"><button class="name" data-mzinfo="${i}"><b>${esc(munNome(s))}</b></button>${+s.b ? ` <span class="badge">${sgn(+s.b)}</span>` : ""}${d.o ? ` <span class="badge">${esc(ARMI_SIGLE[d.o] || d.o)}</span>` : ""}${String(s.n || "").trim() ? ` <small>${esc(d.n || "")}</small>` : ""}</div>
+      <div class="mzq"><button class="chip" data-mzq="${i}:-1" aria-label="Meno uno">−1</button><input type="text" inputmode="numeric" data-mz="${i}.q" value="${+s.q || 0}" aria-label="Quantità" data-gioco-ok="1"><button class="chip" data-mzq="${i}:1" aria-label="Più uno">+1</button><button class="chip" data-mzq="${i}:10" aria-label="Più dieci">+10</button></div>
+      <div class="g4 wg">
+        <label class="fld"><span>Tipo</span>${tipoSel(s, i)}</label>
+        <label class="fld"><span>Nome proprio</span><input type="text" data-mz="${i}.n" value="${esc(s.n || "")}" placeholder="${esc(d.n || "")}" autocomplete="off"></label>
+        <label class="fld"><span>Bonus magia</span><select data-mz="${i}.b" data-gioco-ok="1">${[0,1,2,3,4,5].map(n => `<option value="${n}" ${n === (+s.b || 0) ? "selected" : ""}>${n ? "+" + n : "—"}</option>`).join("")}</select></label>
+        <label class="fld"><span>Posizione</span>${posSel(s, i)}</label>
+        <label class="fld wfull"><span>Note</span><input type="text" data-mz="${i}.note" value="${esc(s.note || "")}" autocomplete="off"></label></div>
+      <p class="hint" style="margin:2px 0 0">${armi.length ? `Per: ${armi.map(esc).join(", ")}` : "Nessuna arma della scheda la usa"} · ${d.conf ? `confezione da ${d.conf}, ${esc(d.costo)}` : ""}${usate ? ` · <b>usate in questo scontro: ${usate}</b>` : ""}</p>
+      ${d.nota ? `<p class="hint rzn" style="margin:2px 0 0"><b class="nman">${esc(d.n)}</b> - ${esc(d.nota)}</p>` : ""}
+      ${munDel ? `<div class="bar delbar"><button class="chip danger" data-mzdel="${i}">${munDelArmed === i ? "SICURO? ELIMINA" : "ELIMINA"}</button></div>` : ""}</div>`; };
+  const rec = Object.values(u).some(x => x > 0) ? `<div class="bar"><button class="chip" data-mzrecchiedi="1">RECUPERA MUNIZIONI</button></div>` : "";
+  const p = munPeso();
+  return `<div class="cols">${gruppi.map(([f, r]) => card(esc(MUN_FAM_N[f] || "Altre munizioni"), r.map(([s, i]) => riga(s, i)).join(""))).join("")
+      || card("Munizioni", `<p class="hint" style="margin:0">Nessuna scorta: tocca AGGIUNGI MUNIZIONI.</p>`)}</div>
+    ${rec}
+    <div class="bar" style="margin-top:12px"><button class="chip" data-mzadd="1">Aggiungi munizioni</button>${L.length ? `<button class="chip danger" data-mzdelmode="1" aria-pressed="${munDel}">${munDel ? "Fine" : "Elimina munizioni"}</button>` : ""}</div>
+    <p class="hint">Ogni scorta si collega al DB delle munizioni; nella tabella di ogni arma da tiro scegli quella in uso (${armiTiro.length ? armiTiro.map(w => esc(w.nome.trim())).join(", ") : "nessuna arma da tiro nella scheda"}). TIRO scala una munizione; a fine scontro (INTERROMPI EFFETTI ATTIVI o RECUPERA) la scheda chiede quante ne hai recuperate. Peso: ${kg(p.addosso)} kg trasportati${p.casa ? `, ${kg(p.casa)} kg a casa` : ""} (contati in Equipaggiamento).</p>`; }
+let munDel = false;
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-mztiro],[data-mzrecchiedi],[data-mzrecok],[data-mzrecno],[data-mzgo],[data-mzveleni],[data-mzq],[data-mzadd],[data-mzdelmode],[data-mzdel],[data-mzinfo]"); if (!b) return;
+  const d = b.dataset;
+  if (d.mztiro != null){ munTiro(+d.mztiro); return; }
+  if (d.mzrecchiedi){ munRecuperoChiedi(); return; }
+  if (d.mzrecok){ munRecuperoApplica(false); return; }
+  if (d.mzrecno){ munRecuperoApplica(true); return; }
+  if (d.mzgo){ $("scrim").hidden = true; tab("munizioni"); window.scrollTo(0, 0); return; }
+  if (d.mzveleni){ tab("equip"); window.scrollTo(0, 0); return; }
+  if (d.mzq){ const [i, n] = d.mzq.split(":").map(Number), s = munL()[i]; if (!s) return; s.q = Math.max(0, (+s.q || 0) + n); munSync(); save(); renderAll(); return; }
+  if (d.mzadd){ const w = (pg().armi || []).find(x => x && munFamArma(x)); const f = w ? munFamArma(w)[0] : "freccia";
+    const t = (MUN_DB.find(x => x.fam === f) || MUN_DB[0]).id; munL().push({ id: munNuovoId(), t, n: "", q: 0, b: 0, zaino: true }); save(); renderAll(); return; }
+  if (d.mzdelmode){ munDel = !munDel; munDelArmed = null; renderAll(); return; }
+  if (d.mzdel != null){ const i = +d.mzdel; if (munDelArmed !== i){ munDelArmed = i; renderAll(); return; }
+    const s = munL()[i]; munL().splice(i, 1); (pg().armi || []).forEach(w => { if (w && s && w.munS === s.id){ delete w.munS; w.mun = ""; w.munN = ""; w.munB = ""; } });
+    munDelArmed = null; if (!munL().length) munDel = false; computeTotals(); save(); renderAll(); toast(`${munNome(s)} eliminate`); return; }
+  if (d.mzinfo != null){ const s = munL()[+d.mzinfo]; const db = s && munDb(s.t); if (!db) return;
+    showSheet(munNome(s), `<p style="margin:0 0 8px"><b>${esc(db.n)}</b> · confezione da ${db.conf} · ${esc(db.costo)} · ${esc(db.peso)}${db.o ? ` · <span class="badge">${esc(ARMI_SIGLE[db.o] || db.o)}</span>` : ""}</p><p style="white-space:pre-wrap;margin:0">${esc(db.d || "")}</p>${db.nota ? `<p class="hint rzn"><b class="nman">Effetto</b> - ${esc(db.nota)}</p>` : ""}<p class="hint"><a href="https://golarion.altervista.org/wiki/${db.w}" target="_blank" rel="noopener">Pagina su Golarion Insider</a></p>`); return; }
+});
+document.addEventListener("change", e => { const el = e.target; if (!el || !el.dataset) return;
+  if (el.dataset.mzsel != null){ const w = (pg().armi || [])[+el.dataset.mzsel]; if (!w) return; if (el.value) w.munS = el.value; else { delete w.munS; w.mun = ""; w.munN = ""; w.munB = ""; }
+    munSync(); computeTotals(); save(); renderAll(); return; }
+  if (el.dataset.mz){ const [i, f] = el.dataset.mz.split("."), s = munL()[+i]; if (!s) return;
+    if (f === "q") s.q = Math.max(0, parseInt(String(el.value).replace(/\D/g, ""), 10) || 0);
+    else if (f === "b") s.b = +el.value || 0;
+    else if (f === "pos"){ s.indossato = el.value === "indossato"; s.zaino = el.value === "zaino"; s.casa = el.value === "casa"; }
+    else if (f === "t"){ s.t = el.value; }
+    else s[f] = el.value;
+    munSync(); computeTotals(); save(); renderAll(); }
+});
+// ===== EQUIPAGGIAMENTO › ARMI, MUNIZIONI E ARMATURA: sola lettura, si compila dalle viste Armi, Armature e Munizioni =====
+// la posizione (Indossato / Zaino / Casa) si cambia da qui ed è salvata sulla voce collegata; armi con lo stesso nome si sommano
+const EQ_POS = ["indossato", "zaino", "casa"], EQ_POS_N = { indossato: "Indossato", zaino: "Zaino", casa: "Casa" };
+const eqPosDi = o => o && EQ_POS.includes(o.pos) ? o.pos : null;
+const eqKg = s => { const n = parseFloat(String(s || "").replace(",", ".")); return isNaN(n) ? 0 : n; };
+function armaPesoKg(w){ if (!w) return 0; if (w.peso != null && String(w.peso).trim() !== "") return eqKg(w.peso);
+  const a = armaDb(w.db) || (w.dbNo ? null : armaDbSugg(w.nome)); const k = a ? eqKg(a.p) : 0; return tagliaIdx() === 3 ? k / 2 : k; }
+const armzInUso = i => { try { return ["armatura", "scudo"].some(k => armSelIdx(k) === i && equip(k)); } catch (er) { return false; } };
+const munPos = s => s.casa && !s.zaino && !s.indossato ? "casa" : s.indossato ? "indossato" : "zaino";
+function eqVoci(){ const V = [], gruppi = new Map();
+  (pg().armi || []).forEach((w, i) => { const n = String((w && w.nome) || "").trim(); if (!n) return; const pos = eqPosDi(w) || "indossato", key = "a|" + n.toLowerCase() + "|" + pos;
+    if (!gruppi.has(key)){ const v = { src: "arma", vista: "armi", desc: n, q: 0, pesoU: armaPesoKg(w), pos, ids: [] }; gruppi.set(key, v); V.push(v); }
+    const v = gruppi.get(key); v.q++; v.ids.push(i); });
+  armList().forEach((e, i) => { const n = String(e.nome || "").trim() || armTitolo(i), uso = armzInUso(i), pos = uso ? "indossato" : (eqPosDi(e) || "zaino"), key = "z|" + n.toLowerCase() + "|" + pos + (uso ? "|uso" : "");
+    let pk = 0; try { pk = +armEff(e).peso || 0; } catch (er) {}
+    if (!gruppi.has(key)){ const v = { src: "armz", vista: "armature", desc: n, q: 0, pesoU: pk, pos, ids: [], uso }; gruppi.set(key, v); V.push(v); }
+    const v = gruppi.get(key); v.q++; v.ids.push(i); });
+  munL().forEach((s, i) => { V.push({ src: "mun", vista: "munizioni", desc: munNome(s) + (+s.b ? " " + sgn(+s.b) : ""), q: Math.max(0, +s.q || 0), pesoU: munPezzoKg(s), pos: munPos(s), ids: [i] }); });
+  return V; }
+function eqPosImposta(v, pos){ v.ids.forEach(i => { if (v.src === "arma"){ const w = pg().armi[i]; if (w) w.pos = pos; }
+  else if (v.src === "armz"){ const e = armList()[i]; if (e) e.pos = pos; }
+  else { const s = munL()[i]; if (s){ s.indossato = pos === "indossato"; s.zaino = pos === "zaino"; s.casa = pos === "casa"; } } }); }
+function eqPeso(){ let addosso = 0, casa = 0, armatura = 0; eqVoci().forEach(v => { const p = v.pesoU * v.q; if (v.pos === "casa") casa += p; else { addosso += p; if (v.src === "armz" && v.uso) armatura += p; } }); return { addosso, casa, armatura }; }
+// una sola volta: le righe scritte a mano in «Armi e munizioni» (e quelle dei Magici che sono armi o armature) passano alle viste collegate
+const eqNorm = x => armaNorm(x).replace(/\+\s*\d+/g, "").replace(/\bperfett[aoie]\b/g, "").replace(/\s+/g, " ").trim();
+function eqTrova(desc){ const n = eqNorm(desc); if (!n) return null;
+  const A = (pg().armi || []).map((w, i) => ["arma", i, eqNorm(w && w.nome)]).filter(x => x[2]), Z = armList().map((e, i) => ["armz", i, eqNorm(e.nome || armTitolo(i))]).filter(x => x[2]), T = [...A, ...Z];
+  return T.find(x => x[2] === n) || T.find(x => x[2].startsWith(n + " ") || n.startsWith(x[2] + " ")) || null; }
+function eqMigraPiano(){ const inv = pg().inv || [], piano = [];
+  inv.forEach((r, i) => { if (!r || !["armi", "magici"].includes(r.cat)) return; const pos = r.indossato ? "indossato" : r.zaino ? "zaino" : r.casa ? "casa" : "zaino";
+    const t = eqTrova(r.desc); if (t){ piano.push({ i, r, pos, azione: t[0], idx: t[1] }); return; }
+    if (r.cat !== "armi") return;
+    const a = armaDbSugg(r.desc); piano.push({ i, r, pos, azione: "nuova", db: a ? a.n : null }); });
+  return piano; }
+function eqMigra(){ const p = pg(); if (p.eqMig) return; p.eqMig = 1; const piano = eqMigraPiano(), togli = [];
+  piano.forEach(x => { const q = Math.max(1, nval(x.r.q) || 1);
+    if (x.azione === "arma"){ const w = p.armi[x.idx]; if (!eqPosDi(w)) w.pos = x.pos; if (!(armaDb(w.db) || armaDbSugg(w.nome)) && String(x.r.peso || "").trim() && w.peso == null) w.peso = x.r.peso; }
+    else if (x.azione === "armz"){ const e = armList()[x.idx]; if (!eqPosDi(e)) e.pos = x.pos; }
+    else { const A = p.armi = p.armi || []; if (!A.length) A.push({});
+      for (let j = 0; j < q; j++){ const w = { nome: String(x.r.desc || "").trim(), pos: x.pos }; if (x.db) w.db = x.db; else if (String(x.r.peso || "").trim()) w.peso = x.r.peso; A.push(w); } }
+    togli.push(x.i); });
+  togli.sort((a, b) => b - a).forEach(i => p.inv.splice(i, 1)); }
+// AGGIUNGI DA ELENCO
+let eqAddDb = null;
+function eqAddApri(db){ eqAddDb = db || null;
+  const L = db === "armi" ? ARMI_DB.filter(a => a.i !== "senz'armi").map(a => [a.n, `${a.n}${a.o ? " (" + a.o + ")" : ""} · ${a.c} · ${a.co || "—"}`])
+    : db === "armature" ? ARMATURE_DB.map(a => [a.n, `${a.n}${a.o ? " (O)" : ""} · ${armKind(a) === "scudo" ? "scudo" : "armatura " + (a.cat || "")}`])
+    : db === "munizioni" ? MUN_DB.map(d => [d.id, `${d.n}${d.o ? " (O)" : ""} · confezione da ${d.conf} · ${d.costo}`]) : [];
+  const opt = f => { const n = ecNorm(f), V = L.filter(([, t]) => !n || ecNorm(t).includes(n));
+    return `<option value="">${V.length ? `SCEGLI FRA ${V.length} VOCI` : "NESSUN RISULTATO CONTIENE QUESTO TESTO"}</option>` + V.map(([v, t]) => `<option value="${esc(v)}">${esc(t)}</option>`).join(""); };
+  const tasto = (k, n) => `<button class="chip${db === k ? " on" : ""}" data-eqdb="${k}" aria-pressed="${db === k}">${n}</button>`;
+  showSheet("Armi, munizioni e armatura", `<p class="hint" style="margin:6px 0 10px">Scegli il database e poi la voce: viene creata nella sua vista (Armi, Armature o Munizioni) con i dati del DB; da qui ne vedi peso, quantità e posizione.</p>
+    <div class="bar pozsez">${tasto("armi", "ARMI (" + ARMI_DB.length + ")")}${tasto("munizioni", "MUNIZIONI (" + MUN_DB.length + ")")}${tasto("armature", "ARMATURE (" + ARMATURE_DB.length + ")")}</div>
+    ${db ? `<label class="fld" style="display:block;margin:10px 0 8px"><span>Filtro</span><input type="search" id="eqflt" placeholder="Cerca…" autocomplete="off"></label>
+    <label class="fld" style="display:block;margin:0 0 8px"><span>Elenco</span><select id="eqsel">${opt("")}</select></label>
+    ${db === "munizioni" ? `<label class="fld" style="display:inline-block;margin:0 0 12px"><span>Quantità</span><input type="text" inputmode="numeric" id="eqq" list="eqql" placeholder="confezione" autocomplete="off" data-gioco-ok="1"><datalist id="eqql">${[1,2,3,4,5,6,7,8,9,10,20,30,40,50].map(n => `<option value="${n}">`).join("")}</datalist></label>` : ""}
+    <div class="bar"><button class="cast" data-eqaddok="1">AGGIUNGI</button></div>` : ""}`, "eq.add");
+  if (db){ $("eqflt").addEventListener("input", ev => { $("eqsel").innerHTML = opt(ev.target.value); });
+    if (db === "munizioni") $("eqsel").addEventListener("change", ev => { const d = munDb(ev.target.value); $("eqq").placeholder = d ? "confezione: " + d.conf : "confezione"; }); } }
+function eqAddConferma(){ const v = $("eqsel") && $("eqsel").value; if (!v){ toast("Scegli una voce dall’elenco"); return; }
+  let vista = "", nome = "";
+  if (eqAddDb === "armi"){ const A = pg().armi = pg().armi || []; if (!A.length) A.push({}); A.push({ pos: "zaino" }); const i = A.length - 1; closeSheet(); armaDbCollega(i, v); vista = "ARMI"; nome = v; }
+  else if (eqAddDb === "armature"){ const a = armDb(v); if (!a) return; const L = armList(), k = armKind(a);
+    L.push({ k, nome: "", magica: false, perfetta: false, pot: "", mat: k === "scudo" ? "legno" : "metallo", cat: k === "scudo" ? "leggero" : "", pos: "zaino" }); closeSheet(); armDbCollega(L.length - 1, a.n); vista = "ARMATURE"; nome = a.n; }
+  else if (eqAddDb === "munizioni"){ const d = munDb(v); if (!d) return; const q = parseInt(String($("eqq").value || "").replace(/\D/g, ""), 10) || d.conf || 1;
+    const gia = munL().find(s => s.t === d.id && !String(s.n || "").trim() && !+s.b);
+    if (gia){ gia.q = (+gia.q || 0) + q; } else munL().push({ id: munNuovoId(), t: d.id, n: "", q, b: 0, zaino: true });
+    closeSheet(); munSync(); computeTotals(); save(); renderAll(); vista = "MUNIZIONI"; nome = `${d.n} ×${q}`; }
+  else return;
+  setTimeout(() => prefDialogo(`Aggiunto: ${nome}`, `Se devi impostare caratteristiche uniche dell'oggetto provvedi a modificarlo in vista <b>${vista}</b>.`, [["ok", "OK"], ["vai", "VAI A " + vista]])
+    .then(r => { if (r === "vai"){ tab(vista.toLowerCase()); window.scrollTo(0, 0); } }), 60); }
+$("shBody").addEventListener("click", ev => { const b = ev.target.closest("button[data-eqdb],button[data-eqaddok]"); if (!b) return;
+  if (b.dataset.eqdb) eqAddApri(b.dataset.eqdb); else eqAddConferma(); });
+// righe in sola lettura del riquadro
+function eqRigheHtml(){ const V = eqVoci(); const cols = invPos ? 7 : 5;
+  if (!V.length) return `<tr><td colspan="${cols}" class="hint" style="padding:8px">Nessuna arma, armatura o munizione: usa AGGIUNGI DA ELENCO oppure le viste Armi, Armature e Munizioni.</td></tr>`;
+  return V.map((v, j) => { const pos = v.uso ? `<span class="posb dis" title="Armatura o scudo in uso: si indossa">Indossato</span>`
+      : `<button class="posb" data-eqcycle="${j}" title="Tocca per cambiare posizione">${EQ_POS_N[v.pos]}</button>`;
+    return `<tr><td class="wide calc"><button class="name" data-eqvai="${v.vista}" title="Apri la vista ${v.vista}">${esc(v.desc)}</button></td><td class="narrow calc">${v.q}</td><td class="peso calc">${kg(v.pesoU)}</td>${invPos ? `<td colspan="3" class="posc">${pos}</td>` : `<td class="posc">${pos}</td>`}<td class="ck"></td></tr>`; }).join(""); }
+document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-eqcycle],[data-eqvai],[data-eqadd]"); if (!b) return;
+  if (b.dataset.eqadd){ eqAddApri(null); return; }
+  if (b.dataset.eqvai){ tab(b.dataset.eqvai); window.scrollTo(0, 0); return; }
+  const v = eqVoci()[+b.dataset.eqcycle]; if (!v) return; eqPosImposta(v, EQ_POS[(EQ_POS.indexOf(v.pos) + 1) % 3]); computeTotals(); save(); renderAll(); });
 function pesoTrasportato(){
-  const inv = pg().inv || [];
-  const addosso = inv.filter(r => r.indossato || r.zaino).reduce((a, r) => a + pesoRiga(r), 0);
-  const armatura = (nval(val("armatura.peso")) || 0) + (nval(val("scudo.peso")) || 0);
-  return { addosso, armatura, tot: addosso + armatura, casa: inv.filter(r => r.casa && !r.indossato && !r.zaino).reduce((a, r) => a + pesoRiga(r), 0) };
+  const inv = (pg().inv || []).filter(r => r.cat !== "armi"); let eq = { addosso: 0, casa: 0, armatura: 0 }; try { eq = eqPeso(); } catch (er) { console.error(er); }
+  const addosso = inv.filter(r => r.indossato || r.zaino).reduce((a, r) => a + pesoRiga(r), 0) + eq.addosso;
+  return { addosso, armatura: eq.armatura, tot: addosso, casa: inv.filter(r => r.casa && !r.indossato && !r.zaino).reduce((a, r) => a + pesoRiga(r), 0) + eq.casa };
 }
 function caricoAttuale(){
   const p = pesoTrasportato();
@@ -10559,10 +10820,11 @@ function schedaEquip(){
   const inv = pg().inv = pg().inv || [];
   inv.forEach(r => { if (!r.cat || !INV_CAT.some(c => c[0] === r.cat)) r.cat = "varie"; });
   const sections = INV_CAT.map(([cat, nome]) => {
-    const idx = inv.map((r, i) => [r, i]).filter(([r]) => r.cat === cat);
+    const eqA = cat === "armi", EV = eqA ? eqVoci() : null;
+    const idx = eqA ? [] : inv.map((r, i) => [r, i]).filter(([r]) => r.cat === cat);
     const open = !!invOpen[cat];
     const cariche = idx.filter(([r]) => r.car).length;
-    let rows = "";
+    let rows = eqA && open ? eqRigheHtml() : "";
     if (open) idx.forEach(([r, i]) => {
       const k = `inv.${i}`, ck = c => `<td class="ck"><input type="checkbox" data-c="${k}.${c}" ${r[c] ? "checked" : ""} aria-label="${c}"></td>`;
       const pos = invPos ? ck("indossato") + ck("zaino") + ck("casa")
@@ -10602,10 +10864,10 @@ function schedaEquip(){
     const body = open ? `<div class="tw"><table class="st inv"><tr><th style="text-align:left">Descrizione</th><th>Q.tà</th><th title="Peso per unità">kg</th>${invPos
         ? `<th><button class="posb" data-invpos="1">Indossato</button></th><th><button class="posb" data-invpos="1">Zaino</button></th><th><button class="posb" data-invpos="1">Casa ▾</button></th>`
         : `<th><button class="posb" data-invpos="1" aria-expanded="false" title="Dove si trova: tocca per vedere indossato, zaino e casa">Dove ▸</button></th>`}<th></th></tr>${rows}</table></div>
-      <div class="bar" style="margin-top:8px">${cat === "pozioni" ? `<button class="chip" data-pozaddapri="1">Aggiungi pozione/olio/veleno da elenco</button>` : ""}${cat === "pozioni" ? `<button class="chip" data-pozincl="1">Aggiungi voce all'elenco</button>` : `<button class="chip" data-invadd="${cat}">Aggiungi a ${nome.toLowerCase()}</button>`}<button class="chip ${invEdit ? "" : "danger"}" data-invedit="1" aria-pressed="${invEdit}">${invEdit ? "Fine" : "Elimina oggetto"}</button></div>` : "";
+      <div class="bar" style="margin-top:8px">${eqA ? `<button class="chip" data-eqadd="1">Aggiungi da elenco</button>` : ""}${eqA ? "" : `${cat === "pozioni" ? `<button class="chip" data-pozaddapri="1">Aggiungi pozione/olio/veleno da elenco</button>` : ""}${cat === "pozioni" ? `<button class="chip" data-pozincl="1">Aggiungi voce all'elenco</button>` : `<button class="chip" data-invadd="${cat}">Aggiungi a ${nome.toLowerCase()}</button>`}<button class="chip ${invEdit ? "" : "danger"}" data-invedit="1" aria-pressed="${invEdit}">${invEdit ? "Fine" : "Elimina oggetto"}</button>`}</div>${eqA ? `<p class="hint" style="margin:6px 0 0">Sola lettura: le voci vengono dalle viste Armi, Armature e Munizioni (tocca il nome per aprirle); da qui cambi solo la posizione. Armi con lo stesso nome si sommano.</p>` : ""}` : "";
     return `<section class="card sk invcat ${open ? "open" : ""}">
       <button class="ihead" data-invtoggle="${cat}" aria-expanded="${open}"><span class="ichev" aria-hidden="true">${open ? "▾" : "▸"}</span>
-        <span class="iname">${nome}<small>${idx.length ? idx.length + (idx.length === 1 ? " oggetto" : " oggetti") : "vuota"}${cariche ? " · " + cariche + " a cariche" : ""}${idx.length ? " · " + kg(idx.reduce((a, [r]) => a + pesoRiga(r), 0)) + " kg" : ""}</small></span></button>
+        <span class="iname">${nome}<small>${eqA ? (EV.length ? `${EV.reduce((a, v) => a + v.q, 0)} pezzi · ${kg(EV.reduce((a, v) => a + v.pesoU * v.q, 0))} kg` : "vuota") : ""}${eqA ? "" : idx.length ? idx.length + (idx.length === 1 ? " oggetto" : " oggetti") : "vuota"}${cariche ? " · " + cariche + " a cariche" : ""}${idx.length ? " · " + kg(idx.reduce((a, [r]) => a + pesoRiga(r), 0)) + " kg" : ""}</small></span></button>
       ${body}</section>`;
   }).join("");
   const c = caricoAttuale();
@@ -10968,6 +11230,7 @@ function perfSync(){
   });
 }
 function computeTotals(){
+  try { munMigra(); munSync(); eqMigra(); } catch (er) { console.error(er); }
   // UTILIZZO CLASSE PREFERITA ora è OFF di default: chi aveva già scelto una classe preferita resta su ON (una volta sola)
   if (pg().classePref && (!state.pref || state.pref.cpref === undefined)){ state.pref = state.pref || {}; state.pref.cpref = true; }
   caManMigra(); if (typeof pelleMigra === "function") pelleMigra();
@@ -10977,6 +11240,7 @@ function computeTotals(){
   rzCarSync(); try { enMigra(); rzAbilSync(); rzRiSync(); } catch (er) {} try { doteAbilSync(); } catch (er) {} try { perfSync(); } catch (er) {} try { oggSlotFix(); oggLanciPulisci(); (state.oggetti || []).forEach(it => it && oggConsNorm(it)); } catch (er) {} try { armiTagliaSync(); } catch (er) {}
   const out = {}, M = {}, gbm = new Set();   // gbm: totali che comprendono valori della vista GESTIONE BONUS
   AUTOKEYS = new Set();
+  try { munEffApplica(); } catch (er) { console.error(er); }   // munizioni che cambiano gittata, dado o tipo di danno
   gbMigra(); try { ecRegTutte(); } catch (er) {} const GI = gbIncCelle();
   gbPfTmp(); { const et = document.getElementById("f-pf-tmp"); if (!et || document.activeElement !== et) tmpRiconcilia(pg()); }
   CARATT.forEach(([k]) => {
@@ -11218,7 +11482,7 @@ function renderScheda(){
   const box = $("scheda"); if (!box) return;
   if (!SUB.some(s => s[0] === subTab)) subTab = "pg";
   computeTotals();
-  const body = { pg: schedaPg, combat: schedaCombat, abilita: schedaAbilita, armi: schedaArmi, armature: schedaArmature, talenti: schedaTalenti, equip: schedaEquip }[subTab]();
+  const body = { pg: schedaPg, combat: schedaCombat, abilita: schedaAbilita, armi: schedaArmi, armature: schedaArmature, munizioni: schedaMunizioni, talenti: schedaTalenti, equip: schedaEquip }[subTab]();
   box.innerHTML = body + (["pg", "combat", "abilita"].includes(subTab) ? NOTA_MAN : "");
   if (subTab === "pg") anaBlocca();
   computeTotals();
@@ -11331,7 +11595,7 @@ window.addEventListener("resize", min16Q);
         const c2 = el.closest(".wqual")?.querySelector(`input[data-c="${mq[1]}.${altro}"]`); if (c2) c2.checked = false; }
       computeTotals();
       if (/^inv\.\d+\.car$/.test(el.dataset.c) && el.checked){ const r = pg().inv[+el.dataset.c.split(".")[1]]; if (r.carRes == null && r.carMax != null) r.carRes = r.carMax; }
-      save(); if (/(usaMun|\.car|\.equip|indossato|zaino|casa)$/.test(el.dataset.c)) renderScheda();
+      save(); if (/(usaMun|\.car|\.equip|indossato|zaino|casa|\.magica)$/.test(el.dataset.c)) renderScheda();
       if (/^armi\.\d+\.rotto$/.test(el.dataset.c)){ renderAll(); return; }
       // armatura o scudo (dis)equipaggiati: aggiorna anche gli Incantesimi (avviso del druido col metallo, fallimento arcano)
       if (/^(armatura|scudo)\.equip$/.test(el.dataset.c)){ try { renderIncantesimi(); } catch (er) {} } }
@@ -11351,7 +11615,7 @@ window.addEventListener("resize", min16Q);
       b.setAttribute("aria-expanded", on); const ch = b.querySelector(".pfchev"); if (ch) ch.textContent = on ? "▾" : "▸"; return; }
     if (b.dataset.apr){ fineRoundTutti(); return; }
     if (b.dataset.effstop){ const e = effLanciatiAttivi().find(x => x.k === b.dataset.effstop); if (e) e.off(); return; }
-    if (b.dataset.munusa){ const n = nval(val("armi.0.munN")); if (n > 0){ pathSet(pg(), "armi.0.munN", String(n - 1)); save(); renderAll(); if (n - 1 === 0) toast("Munizioni esaurite"); } return; }
+    if (b.dataset.munusa){ munTiro(0); return; }
     if (b.dataset.dsr){ const g = pg().ds; if (g && g.usa) g.round = Math.max(0, (g.round || 0) - 1); save(); renderScheda(); return; }
     if (b.dataset.cxuse != null){ const n = Object.keys(CX)[+b.dataset.cxuse]; if (n) cxOff(n, `${nomeInc(n)}: ${CX[n].usaMsg || "colpo sferrato, effetto esaurito"}`); return; }
     if (b.dataset.ssr){ const g = pg().ss; if (g && g.usa) g.round = Math.max(0, (g.round || 0) - 1); save(); renderScheda(); return; }
@@ -13248,7 +13512,7 @@ function renderGioco(){
   const v = k => { const x = val(k); return x === "" ? "—" : esc(x); }, G = k => ` data-gv="${k}"`;
   const nome = val("armi.0.nome").trim(), w = (pg().armi || [])[0] || {};
   const arma = nome ? `<section class="sd garma"><h4>Arma primaria</h4><p style="margin:0 0 4px;font-size:18px"><b>${esc(nome)}</b></p>
-      <div class="sg3"><div><span>Per colpire</span><b${G("armi.0.tc.tot")}>${v("armi.0.tc.tot")}</b></div><div><span>Danni</span><b${G("armi.0.dn.tot")}>${v("armi.0.dn.tot")}</b></div><div><span>Critico</span><b>${esc(critEff(0).filter(Boolean).join(" ") || "—")}</b></div></div></section>`
+      <div class="sg3"><div><span>Per colpire</span><b${G("armi.0.tc.tot")}>${v("armi.0.tc.tot")}</b></div><div><span>Danni</span><b${G("armi.0.dn.tot")}>${v("armi.0.dn.tot")}</b></div><div><span>Critico</span><b>${esc(critEff(0).filter(Boolean).join(" ") || "—")}</b></div></div>${munRigaPrimaria(true)}</section>`
     : `<section class="sd garma"><h4>Attacco senza armi</h4><div class="sg3"><div><span>Per colpire</span><b${G("senzaArmi.tc.tot")}>${v("senzaArmi.tc.tot")}</b></div><div><span>Danni</span><b${G("senzaArmi.dn.tot")}>${v("senzaArmi.dn.tot")}</b></div><div><span>BMC</span><b${G("bmc.tot")}>${v("bmc.tot")}</b></div></div></section>`;
   let fx = []; try { fx = effettiAttivi(); } catch (er) {}
   const eff = `<section class="sd"><h4>Effetti attivi</h4>${fx.length ? `<ul class="gfx">${fx.map(e => `<li>${esc(e[1])}</li>`).join("")}</ul>` : `<p class="hint" style="margin:0 0 10px">Nessun effetto attivo.</p>`}
@@ -13557,13 +13821,13 @@ function renderDiario(){
 // Barra unica: le sezioni della scheda e le altre pagine sullo stesso livello
 const NAV = [["pg","Anagrafica"],["poteri","Poteri"],["talenti","Talenti"],["abilita","Abilità"],
   ["incantesimi","Incantesimi"],["evocazioni","Evocazioni"],["evocate","Creature evocate"],
-  ["gioco","In gioco"],["combat","Combattimento"],["armi","Armi"],["armature","Armature"],["forma","Forma selvatica"],["compagno","Compagno"],
+  ["gioco","In gioco"],["combat","Combattimento"],["armi","Armi"],["armature","Armature"],["munizioni","Munizioni"],["forma","Forma selvatica"],["compagno","Compagno"],
   ["oggetti","Oggetti magici"],["equip","Equipaggiamento"],["creazione","Creazione"],
   ["riferimenti","Riferimenti"],["diario","Diario"],["gbonus","Gestione bonus"],["pref","Preferenze utente"],["legenda","Legenda colori"]];
 // Cinque aree: ognuna con le sue sottoviste (Forma selvatica diventa Trasformazione quando si attiva)
 const AREE = [["pers", "Personaggio", "Pers.", ["pg","poteri","talenti","abilita"], '<path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 4-6 8-6s8 2 8 6"/>'],
   ["mag", "Magia", "Magia", ["incantesimi","evocazioni","evocate"], '<path d="M12 3l1.8 4.7L18.5 9l-4.7 1.8L12 15.5l-1.8-4.7L5.5 9l4.7-1.3zM18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/>'],
-  ["comb", "Combattimento", "Combatt.", ["gioco","combat","armi","armature","forma","compagno"], '<path d="M14.5 3H21v6.5L9 21.5 2.5 15zM5 13l6 6M3 21l3-3"/>'],
+  ["comb", "Combattimento", "Combatt.", ["gioco","combat","armi","armature","munizioni","forma","compagno"], '<path d="M14.5 3H21v6.5L9 21.5 2.5 15zM5 13l6 6M3 21l3-3"/>'],
   ["eq", "Equipaggiamento", "Equip.", ["oggetti","equip","creazione"], '<path d="M6 8h12l1 13H5zM9 8V6a3 3 0 0 1 6 0v2M9 13h6"/>'],
   ["alt", "Altro", "Altro", ["riferimenti","diario","gbonus","pref","legenda"], '<path d="M5 12h.01M12 12h.01M19 12h.01"/>']];
 const areaDi = n => (AREE.find(a => a[3].includes(n)) || AREE[0])[0];
