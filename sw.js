@@ -1,5 +1,5 @@
-// Service worker di «Scheda Pathfinder»: tiene tutto sul dispositivo per giocare senza rete. Versione 487c545c6d
-const PRE = "schedapf-", CACHE = PRE + "487c545c6d";
+// Service worker di «Scheda Pathfinder»: tiene tutto sul dispositivo per giocare senza rete. Versione 19c69827ba
+const PRE = "schedapf-", CACHE = PRE + "19c69827ba";
 const FILE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./icon-maskable-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith(PRE) && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
