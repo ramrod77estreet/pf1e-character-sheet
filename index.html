@@ -3,8 +3,8 @@
 .mmdlg label.check{display:block;margin:4px 0}.mmdlg select{margin-left:6px}
 .mmriq{border:1px solid #d4af37;border-radius:10px;padding:8px 10px;margin:8px 0}.mmriq p{margin:0 0 6px}.mmriq table{width:100%;border-collapse:collapse}.mmriq th{text-align:left;vertical-align:top;padding:3px 8px 3px 0;color:#d4af37;font-weight:600;white-space:nowrap}.mmriq td{padding:3px 0}.mmdlg .mmanteprima{max-height:40vh;overflow:auto}
 .prefduo{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}.prefduo>div{display:flex;flex-direction:column;justify-content:space-between}.prefduo .preftg{margin-top:auto}@media (max-width:359px){.prefduo{grid-template-columns:1fr}}
-.bestiario #moQ{width:100%;margin:6px 0}.mo-filtri{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px;margin:6px 0}.mo-f{display:flex;flex-direction:column;font-size:13px;gap:2px}.mo-f select{width:100%}.mo-h{margin:12px 0 4px;padding-bottom:2px;border-bottom:1px solid rgba(255,255,255,.15)}.mo-r{margin:2px 0}.mo-fr{padding-left:14px}.mo-c{margin:8px 0 2px}.mo-i{font-style:italic}.badge.mo-mit{background:#6b3fa0;color:#fff}.mo-desc p{white-space:normal}
-button,.chip,.cast,a,select,input,label,summary,[role=button],[data-rif]{touch-action:manipulation}.tocco{filter:brightness(1.35)}
+.bestiario #moQ{width:100%;margin:6px 0}.qbox{position:relative;display:block}.qbox input{width:100%;padding-right:44px}.qbox input::-webkit-search-cancel-button{display:none}.qx{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:inherit;font-size:24px;line-height:1;opacity:.7;cursor:pointer;padding:0}.qx:hover{opacity:1}.qbox input:placeholder-shown+.qx{display:none}#riferimenti .ricerca .qbox{margin:0 0 10px}#riferimenti .ricerca .qbox #ricQ{margin:0}.bestiario .qbox{margin:6px 0}.bestiario .qbox #moQ{margin:0}.mo-filtri{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px;margin:6px 0}.mo-f{display:flex;flex-direction:column;font-size:13px;gap:2px}.mo-f select{width:100%}.mo-h{margin:12px 0 4px;padding-bottom:2px;border-bottom:1px solid rgba(255,255,255,.15)}.mo-r{margin:2px 0}.mo-fr{padding-left:14px}.mo-c{margin:8px 0 2px}.mo-i{font-style:italic}.badge.mo-mit{background:#6b3fa0;color:#fff}.mo-desc p{white-space:normal}
+button,.chip,.cast,a,select,input,label,summary,[role=button],[data-rif]{touch-action:manipulation}.tocco{filter:brightness(1.35)}button,.chip,.cast,summary,[role=button],.card>h3,.badge{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}main .card:not(:has(.tcb-list,.asel,.gbt,.spt,#gbar)):not(:focus-within){content-visibility:auto;contain-intrinsic-size:auto 320px}
 </style></head><body>
 <meta charset="utf-8">
 <title>Scheda Pathfinder</title>
@@ -3672,7 +3672,13 @@ function load(){
     if (vecchio){ const st = migrate(JSON.parse(vecchio)); hadLocal = true; localStorage.setItem(KEY, JSON.stringify(st)); return st; } } catch(e){}
   return migrate(typeof STATO_SALVATO !== "undefined" ? JSON.parse(JSON.stringify(STATO_SALVATO)) : statoIniziale());
 }
-function save(){ if (MC_CTX){ MC_SALVA = true; return; } try { prefCongela(); } catch (er) {} state.savedAt = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} queuePush(); if (typeof renderSide === "function") renderSide(); }
+// FLUIDITÀ (v2.5): la scrittura sul dispositivo parte appena il tablet è libero (al massimo dopo mezzo secondo), non durante il tocco;
+// cambio di vista, chiusura o secondo piano la fanno subito (flushSave)
+let SAVE_IDLE = null;
+function scriviOra(){ if (SAVE_IDLE){ try { SAVE_IDLE.ric ? cancelIdleCallback(SAVE_IDLE.id) : clearTimeout(SAVE_IDLE.id); } catch (er) {} SAVE_IDLE = null; } try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){} }
+function scriviDopo(){ if (SAVE_IDLE) return; const ric = typeof requestIdleCallback === "function", f = () => { SAVE_IDLE = null; scriviOra(); };
+  SAVE_IDLE = { ric, id: ric ? requestIdleCallback(f, { timeout: 500 }) : setTimeout(f, 200) }; }
+function save(){ if (MC_CTX){ MC_SALVA = true; return; } try { prefCongela(); } catch (er) {} state.savedAt = Date.now(); scriviDopo(); queuePush(); if (typeof renderSide === "function") renderSide(); }
 state = load(); try { localStorage.setItem(KEY, JSON.stringify(state)); } catch(e){}
 
 const $ = id => document.getElementById(id);
@@ -18561,7 +18567,7 @@ window.addEventListener("resize", min16Q);
 // Scrittura ritardata mentre si digita: un salvataggio per pausa, non per tasto
 let saveTimer = null;
 function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; save(); }, 600); }
-function flushSave(){ if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; save(); } }
+function flushSave(){ if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; save(); } if (SAVE_IDLE) scriviOra(); }
 // scheda chiusa, nascosta o messa in secondo piano subito dopo una modifica: la modifica si scrive sul dispositivo e parte subito verso l'online
 function salvaInUscita(){ try { flushSave(); } catch (er) {} try { if (SYNC.ref && SYNC.timer){ clearTimeout(SYNC.timer); SYNC.timer = null; push(); } } catch (er) {} }
 window.addEventListener("pagehide", salvaInUscita);
@@ -19265,6 +19271,10 @@ function evCongeda(gi, k){
   evArmed = null; save(); renderEvocate();
   toast(`${nome}: creatura a 0 pf, congedata`);
 }
+// voce «Creature evocate» nella navigazione: numero di creature vive e visibilità, aggiornate anche quando la vista non è aperta
+function navEvocate(){ const gs = state.evocate || [], nb = $("nav-evocate"); if (!nb) return;
+  const vive = gs.reduce((a, g) => a + (g.round < g.dur ? g.cr.filter(c => c.pf > 0).length : 0), 0);
+  nb.textContent = "Creature evocate" + (vive ? ` · ${vive}` : ""); nb.hidden = !gs.length; }
 function renderEvocate(){
   const box = $("evocate"); if (!box) return;
   const gs = state.evocate || [];
@@ -20186,7 +20196,45 @@ function trRicAdd(add, par){ TRATTI_DB.forEach(t => add("tratti", t.n, `Tratto $
 RIC_DB.push(["tratti", "Tratti del personaggio"]);
 // @@TRATTI_FINE
 // FLUIDITÀ (v2.5): il pulsante si illumina al primo contatto del dito, prima del ridisegno
-document.addEventListener("pointerdown", e => { const b = e.target.closest && e.target.closest("button, .chip, .cast, [role=button], summary"); if (!b) return; b.classList.add("tocco"); setTimeout(() => b.classList.remove("tocco"), 300); }, { passive: true });
+// si spegne subito se il tocco non viene accettato: dito spostato, pressione prolungata (oltre mezzo secondo), tocco annullato dal sistema
+let TOCCO = null;
+const toccoOff = () => { if (!TOCCO) return; clearTimeout(TOCCO.t); TOCCO.b.classList.remove("tocco"); TOCCO = null; };
+document.addEventListener("pointerdown", e => { toccoOff(); const b = e.target.closest && e.target.closest("button, .chip, .cast, [role=button], summary"); if (!b || b.disabled) return;
+  b.classList.add("tocco"); TOCCO = { b, x: e.clientX, y: e.clientY, t: setTimeout(toccoOff, 500) }; }, { passive: true });
+document.addEventListener("pointermove", e => { if (TOCCO && Math.hypot(e.clientX - TOCCO.x, e.clientY - TOCCO.y) > 10) toccoOff(); }, { passive: true });
+["pointercancel", "contextmenu", "selectstart", "scroll"].forEach(ev => document.addEventListener(ev, toccoOff, { passive: true, capture: true }));
+document.addEventListener("pointerup", () => { if (TOCCO){ const T = TOCCO; clearTimeout(T.t); T.t = setTimeout(() => { if (TOCCO === T) toccoOff(); }, 150); } }, { passive: true });
+// AREA DI TOCCO ESTESA (v2.5): un tocco che cade vicino a un pulsante piccolo o a una spunta, su uno spazio che non fa nulla,
+// vale come tocco su quell'elemento. Pulsanti alti meno di 40 px: fascia di 40 px di altezza centrata sul pulsante (più 4 px ai lati);
+// spunte e scelte tonde: quadrato di 40 × 40 px centrato. Se due elementi sono vicini vince il più vicino. Aspetto invariato.
+// Per tornare indietro basta AREA_TOCCO_ON = false.
+const AREA_TOCCO_ON = true;
+const AT_PICCOLI = "button, .chip, .cast, [role=button], input[type=checkbox], input[type=radio]";
+const AT_ATTIVI = "button, a, input, select, textarea, label, summary, [role=button], .chip, .cast, [contenteditable], [data-rif], h3, #scrim, .dlg-scrim, .tippop, [data-gv], [data-tip]";
+let AT_TIPO = "";
+document.addEventListener("pointerdown", e => { AT_TIPO = e.pointerType; }, { passive: true, capture: true });
+function atBersaglio(x, y){
+  const visti = new Set(); let meglio = null, dMin = 1e9;
+  const prova = (px, py) => { const el = document.elementFromPoint(px, py); const t = el && el.closest && el.closest(AT_PICCOLI); if (!t || visti.has(t)) return; visti.add(t);
+    if (t.disabled || t.closest("[hidden], [inert]")) return;
+    const r = t.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, spunta = t.matches("input");
+    let dentro;
+    if (spunta) dentro = Math.abs(x - cx) <= Math.max(20, r.width / 2) && Math.abs(y - cy) <= Math.max(20, r.height / 2);
+    else { if (r.height >= 40) return; dentro = x >= r.left - 4 && x <= r.right + 4 && Math.abs(y - cy) <= 20; }
+    if (!dentro) return;
+    const dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom), d = Math.hypot(dx, dy);
+    if (d < dMin){ dMin = d; meglio = t; } };
+  for (const k of [3, 6, 9, 12, 15, 18, 20]){ prova(x, y - k); prova(x, y + k); prova(x - k, y); prova(x + k, y); }
+  return meglio;
+}
+document.addEventListener("click", e => {
+  if (!AREA_TOCCO_ON || !e.isTrusted || (AT_TIPO !== "touch" && AT_TIPO !== "pen")) return;
+  const t0 = e.target; if (!t0 || !t0.closest || t0.closest(AT_ATTIVI)) return;
+  const t = atBersaglio(e.clientX, e.clientY); if (!t) return;
+  e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation();
+  t.classList.add("tocco"); setTimeout(() => t.classList.remove("tocco"), 150);
+  t.click(); try { if (t.matches("input")) t.focus({ preventScroll: true }); } catch (er) {}
+}, true);
 // @@MOSTRI_INIZIO
 // ===== BESTIARIO (v2.5): database dei mostri di golarion in un file separato (mostri.json accanto alla scheda), caricato solo quando serve.
 // Riquadro BESTIARIO in Riferimenti (filtri e ricerca nel nome come *chiave*) e database «Mostri» in Ricerca avanzata. I mostri mitici sono solo da consultare.
@@ -20265,7 +20313,7 @@ function moCorpo(){
     <p class="hint" style="margin:6px 0">${R.length} mostr${R.length === 1 ? "o" : "i"} su ${MOSTRI.length}${R.length > moMostra ? `, mostrati i primi ${moMostra}` : ""} · ordinati per GS</p>
     <div class="ric-list">${righe}</div>${R.length > moMostra ? `<div class="bar"><button class="chip" data-mopiu="1">MOSTRA ALTRI</button></div>` : ""}`;
 }
-const moCardHtml = () => `<div class="card bestiario"><h3>BESTIARIO</h3><input type="search" id="moQ" placeholder="Cerca nel nome del mostro (anche parte del nome)…" value="${esc(moQ)}" autocomplete="off"><div id="moBody">${rifAperti.has("BESTIARIO") ? moCorpo() : ""}</div></div>`;
+const moCardHtml = () => `<div class="card bestiario"><h3>BESTIARIO</h3><span class="qbox"><input type="search" id="moQ" placeholder="Cerca nel nome del mostro (anche parte del nome)…" value="${esc(moQ)}" autocomplete="off"><button type="button" class="qx" data-qx="moQ" aria-label="Cancella la ricerca">×</button></span><div id="moBody">${rifAperti.has("BESTIARIO") ? moCorpo() : ""}</div></div>`;
 function moAggiorna(){ const b = document.getElementById("moBody"); if (!b) return; const card = b.closest(".card"); if (card && !card.classList.contains("aperto")) return; b.innerHTML = moCorpo(); }
 document.addEventListener("input", e => { if (e.target && e.target.id === "moQ"){ moQ = e.target.value; moMostra = 50; moAggiorna(); } });
 document.addEventListener("change", e => { const el = e.target; if (!el || !el.dataset || el.dataset.mof == null) return; moF[el.dataset.mof] = el.value; moMostra = 50; moSalvaF(); moAggiorna(); });
@@ -20283,6 +20331,9 @@ function moRicAdd(add){ if (!MOSTRI) return; MOSTRI.forEach(m => add("mostri", m
 function moRicHint(){ if (MOSTRI || ricSpenti.has("mostri") || ecNorm(ricQ).length < 2) return "";
   moCarica().catch(() => {}); return moErr ? `<p class="hint">Mostri: bestiario non disponibile (${esc(moErr)}).</p>` : `<p class="hint">Mostri: caricamento del bestiario in corso, i risultati arrivano tra poco.</p>`; }
 RIC_DB.push(["mostri", "Mostri"]);
+// X a destra delle caselle di ricerca: svuota la casella con un tocco e aggiorna i risultati
+document.addEventListener("click", e => { const x = e.target.closest && e.target.closest("button[data-qx]"); if (!x) return; const i = document.getElementById(x.dataset.qx); if (!i) return;
+  i.value = ""; i.dispatchEvent(new Event("input", { bubbles: true })); try { i.focus(); } catch (er) {} });
 // @@MOSTRI_FINE
 function ricIndice(){
   if (RIC_IDX) return RIC_IDX;
@@ -20401,7 +20452,7 @@ function ricCorpo(){
     : !ris.length ? `${moRicHint()}<p class="hint">Nessun risultato${Object.keys(tot).length ? " nei database accesi: i numeri sui pulsanti spenti indicano dove ce ne sono" : ""}.</p>`
     : `${moRicHint()}<p class="hint" style="margin:6px 0">${ris.length} risultat${ris.length === 1 ? "o" : "i"}${ris.length > ricMostra ? `, mostrati i primi ${ricMostra}` : ""}</p><div class="ric-list">${righe}</div>${ris.length > ricMostra ? `<div class="bar"><button class="chip" data-ricpiu="1">MOSTRA ALTRI</button></div>` : ""}`}</div>`;
 }
-const ricCardHtml = () => `<div class="card ricerca"><h3>RICERCA AVANZATA</h3><input type="search" id="ricQ" placeholder="Cerca in tutto il file: incantesimi, talenti, archetipi, privilegi, stirpi, domini…" value="${esc(ricQ)}" autocomplete="off"><div id="ricBody">${ricCorpo()}</div></div>`;
+const ricCardHtml = () => `<div class="card ricerca"><h3>RICERCA AVANZATA</h3><span class="qbox"><input type="search" id="ricQ" placeholder="Cerca in tutto il file: incantesimi, talenti, archetipi, privilegi, stirpi, domini…" value="${esc(ricQ)}" autocomplete="off"><button type="button" class="qx" data-qx="ricQ" aria-label="Cancella la ricerca">×</button></span><div id="ricBody">${ricCorpo()}</div></div>`;
 const ricAggiorna = () => { const b = $("ricBody"); if (b) b.innerHTML = ricCorpo(); };
 document.addEventListener("input", e => { if (e.target && e.target.id === "ricQ"){ ricQ = e.target.value; ricMostra = 50; ricAggiorna(); } });
 document.addEventListener("click", e => {
@@ -20911,10 +20962,17 @@ const PAG_RENDER = { incantesimi: () => renderIncantesimi(), evocazioni: () => r
   creazione: () => renderCrea(), riferimenti: () => renderRiferimenti(), diario: () => renderDiario(), gbonus: () => { if (typeof renderGBonus === "function") renderGBonus(); }, scheda: () => renderScheda(),
   compagno: () => renderCompagno(), pref: () => renderPref(), famiglio: () => renderFamiglio(), eidolon: () => renderEidolon(), apparizione: () => renderApparizione(), forma: () => renderForma() };
 const pagVisibile = id => { const el = $(id); return !!el && !el.hidden; };
-function pgR(id){ if (PAG_PRIMO || pagVisibile(id)){ PAG_SPORCHE.delete(id); PAG_RENDER[id](); } else PAG_SPORCHE.add(id); }
+function pgR(id){ if (pagVisibile(id)){ PAG_SPORCHE.delete(id); PAG_RENDER[id](); } else PAG_SPORCHE.add(id); }
 function pagAggiorna(id){ if (!PAG_SPORCHE.has(id)) return; PAG_SPORCHE.delete(id); const m = GB_MEMO; GB_MEMO = m || new Map(); PREF_MEMO = PREF_MEMO || {}; try { PAG_RENDER[id](); } catch (er) { console.error(er); } finally { if (!m){ GB_MEMO = null; PREF_MEMO = null; } } }
+// FLUIDITÀ (v2.5): anche i ridisegni chiamati direttamente da un tocco (es. preparare un incantesimo ridisegna solo Incantesimi)
+// usano la cache degli effetti e delle preferenze per la durata del ridisegno
+function conMemo(f){ return function(){ const m = GB_MEMO; if (!m){ GB_MEMO = new Map(); PREF_MEMO = {}; } try { return f.apply(this, arguments); } finally { if (!m){ GB_MEMO = null; PREF_MEMO = null; } } }; }
+renderIncantesimi = conMemo(renderIncantesimi); renderPoteri = conMemo(renderPoteri); renderScheda = conMemo(renderScheda); renderSide = conMemo(renderSide); renderOggetti = conMemo(renderOggetti);
+renderEvocazioni = conMemo(renderEvocazioni); renderEvocate = conMemo(renderEvocate); renderCompagno = conMemo(renderCompagno); renderFamiglio = conMemo(renderFamiglio); renderEidolon = conMemo(renderEidolon);
+renderApparizione = conMemo(renderApparizione); renderForma = conMemo(renderForma); renderGBonus = conMemo(renderGBonus); renderRiferimenti = conMemo(renderRiferimenti); renderHeader = conMemo(renderHeader);
+renderGioco = conMemo(renderGioco); renderCrea = conMemo(renderCrea); renderDiario = conMemo(renderDiario); renderPref = conMemo(renderPref);
 function renderAll0(){ const m = GB_MEMO; try { return renderAll0x(); } finally { if (!m){ GB_MEMO = null; PREF_MEMO = null; } PAG_PRIMO = false; } }
-function renderAll0x(){ try { aggVistaMagia(); } catch (er) {} try { (pg().inv || []).forEach(aniNorm); aniRiassegna(); } catch (er) { console.error(er); } syncListe(); computeTotals(); GB_MEMO = GB_MEMO || new Map(); PREF_MEMO = PREF_MEMO || {}; renderHeader(); pgR("incantesimi"); pgR("evocazioni"); pgR("evocate"); pgR("poteri"); pgR("oggetti"); pgR("creazione"); pgR("riferimenti"); pgR("diario"); pgR("gbonus"); pgR("pref"); pgR("scheda"); renderSide(); pgR("compagno"); aggVistaCompagno(); try { pgR("famiglio"); aggVistaFamiglio(); } catch (er) { console.error(er); } try { eidSync(); pgR("eidolon"); aggVistaEidolon(); } catch (er) { console.error(er); } try { appSync(); pgR("apparizione"); aggVistaApparizione(); } catch (er) { console.error(er); } try { aggVistaCav(); } catch (er) {} try { aggVistaOmbra(); } catch (er) {} pgR("forma"); aggVistaForma(); try { areeAgg(); } catch (er) {} }
+function renderAll0x(){ try { aggVistaMagia(); } catch (er) {} try { (pg().inv || []).forEach(aniNorm); aniRiassegna(); } catch (er) { console.error(er); } syncListe(); computeTotals(); GB_MEMO = GB_MEMO || new Map(); PREF_MEMO = PREF_MEMO || {}; renderHeader(); pgR("incantesimi"); pgR("evocazioni"); pgR("evocate"); try { navEvocate(); } catch (er) {} pgR("poteri"); pgR("oggetti"); pgR("creazione"); pgR("riferimenti"); pgR("diario"); pgR("gbonus"); pgR("pref"); pgR("scheda"); renderSide(); pgR("compagno"); aggVistaCompagno(); try { pgR("famiglio"); aggVistaFamiglio(); } catch (er) { console.error(er); } try { eidSync(); pgR("eidolon"); aggVistaEidolon(); } catch (er) { console.error(er); } try { appSync(); pgR("apparizione"); aggVistaApparizione(); } catch (er) { console.error(er); } try { aggVistaCav(); } catch (er) {} try { aggVistaOmbra(); } catch (er) {} pgR("forma"); aggVistaForma(); try { areeAgg(); } catch (er) {} }
 
 $("lvMinus").onclick = () => { if (state.livello > 1){ const via = mcRighe()[state.livello - 1]; { const r = ((pg().dvT || {}).righe || [])[state.livello - 1]; if (r) delete r.c; } state.livello--; mcAbilSync(); save(); renderAll(); if (multiOn() || via !== CLASSE.nome) toast(`Tolto il ${state.livello + 1}° livello (${via})`); } };
 $("lvPlus").onclick = () => mcLivelloPiu();
