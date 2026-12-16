@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.talluc{margin:0 4px;font-size:.85em;opacity:.75}
+<!doctype html><html class="avvio"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.talluc{margin:0 4px;font-size:.85em;opacity:.75}
 .mmb{color:#d4af37;font-weight:700}.mmbadge{border-color:#d4af37;color:#d4af37}.mmrow .mmph{width:28px;text-align:center;color:#d4af37;font-weight:700}.autosim.mmsim{color:#d4af37;font-weight:700}
 .mmdlg label.check{display:block;margin:4px 0}.mmdlg select{margin-left:6px}
 .mmriq{border:1px solid #d4af37;border-radius:10px;padding:8px 10px;margin:8px 0}.mmriq p{margin:0 0 6px}.mmriq table{width:100%;border-collapse:collapse}.mmriq th{text-align:left;vertical-align:top;padding:3px 8px 3px 0;color:#d4af37;font-weight:600;white-space:nowrap}.mmriq td{padding:3px 0}.mmdlg .mmanteprima{max-height:40vh;overflow:auto}
@@ -1051,6 +1051,11 @@ html.gioco main input[data-gro]{caret-color:transparent}
 .d-arma .linkbtn{background:none;border:0;padding:0;color:var(--accent);font:inherit;text-decoration:underline;cursor:pointer}
 </style>
 
+<!-- AVVIO PULITO: finché il codice non ha finito di preparare la scheda, al posto dei pezzi sparsi si vede solo questa schermata -->
+<style>html.avvio .wrap,html.avvio .bottombar,html.avvio #side{visibility:hidden}#caricamento{display:none}html.avvio #caricamento{position:fixed;inset:0;z-index:9000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#000;color:#cfd8e3;font:16px/1.4 system-ui,sans-serif}
+#caricamento i{width:38px;height:38px;border-radius:50%;border:4px solid #263238;border-top-color:#4fd9c1;animation:car-giro .9s linear infinite}@keyframes car-giro{to{transform:rotate(360deg)}}@media (prefers-reduced-motion:reduce){#caricamento i{animation:none}}</style>
+<div id="caricamento" role="status"><i></i><span>Caricamento della scheda…</span></div>
+<script id="avvio-js">window.addEventListener("load", () => { document.documentElement.classList.remove("avvio"); const c = document.getElementById("caricamento"); if (c) c.remove(); });</script>
 <div class="wrap">
   <header>
     <div class="top">
@@ -1073,7 +1078,7 @@ html.gioco main input[data-gro]{caret-color:transparent}
   <aside id="side" aria-label="Riepilogo sempre visibile"></aside>
   <main id="scheda" hidden></main>
   <main id="gioco" hidden></main>
-  <div class="subnav gbar" id="gbar">
+  <div class="subnav gbar" id="gbar" hidden>
     <button id="onlyPrep" aria-pressed="false">Solo preparati</button>
     <button id="edit" aria-pressed="false" hidden style="display:none">Modifica</button>
     <span class="lvjump" id="lvJump"></span>
@@ -4553,12 +4558,13 @@ document.addEventListener("click", e => { const b = e.target.closest && e.target
   showSheet("Concentrazione " + sg(c.tot), `<table class="legtab"><tr><td style="padding:3px 10px 3px 0">Livello dell'incantatore</td><td><i style="color:var(--accent)">${sg(c.li)}</i></td></tr><tr><td style="padding:3px 10px 3px 0">Modificatore di ${nomeC}</td><td><i style="color:var(--accent)">${sg(c.mc)}</i>${c.temp.length ? ` <span style="color:var(--circ-oro);text-decoration:underline dotted;text-underline-offset:4px;">(comprende ${esc(c.temp.map(x => x.n + " " + sg(x.v)).join(", "))})</span>` : ""}</td></tr>${c.perm.map(([n, v]) => `<tr><td style="padding:3px 10px 3px 0">${esc(n)}</td><td><i style="color:var(--accent)">${sg(v)}</i></td></tr>`).join("")}<tr><td style="padding:3px 10px 3px 0"><b>Totale</b></td><td><b>${sg(c.tot)}</b></td></tr></table>
     ${c.cond.length ? `<p style="margin:12px 0 4px"><b class="nman">Bonus condizionati da aggiungere a mano</b></p>${c.cond.map(([n, t]) => `<p class="hint rzn" style="margin:2px 0"><b class="nman">${esc(n)}</b> - ${esc(t)}</p>`).join("")}` : ""}
     <p style="margin:12px 0 4px"><b>CD più comuni</b></p><p class="hint" style="margin:2px 0">Lanciare sulla difensiva: 15 + 2 × livello dell'incantesimo<br>In lotta o immobilizzato: 10 + BMC dell'avversario + livello dell'incantesimo<br>Ferito durante il lancio: 10 + danni subiti + livello dell'incantesimo<br>Danni continui (es. sanguinamento): 10 + ½ danni + livello dell'incantesimo<br>Movimento vigoroso: 10 + livello · violento: 15 + livello · tempo atmosferico violento: 5 + livello</p>`); }); });
+function lvJumpHtml(ci){ return ci ? state.livelli.filter(L => slotInfo(L).castable || L.spells.some(s => s.c)).map(L => `<button class="jmp" data-jump="${L.lv}" title="Vai a ${L.lv ? L.lv + "° livello" : arcano() || bardo() ? "Trucchetti" : "Orazioni"}">${L.lv ? L.lv + "°" : arcano() || bardo() ? "Trucchetti" : "Orazioni"}</button>`).join("") : ""; }
 function renderIncantesimi0(){
   syncListe();
   const ci = classeIncant();
   try { $("concBox").innerHTML = concHtml(); } catch (er) {}
   ["onlyPrep", "edit"].forEach(id => { $(id).hidden = !ci; });
-  $("lvJump").innerHTML = ci ? state.livelli.filter(L => slotInfo(L).castable || L.spells.some(s => s.c)).map(L => `<button class="jmp" data-jump="${L.lv}" title="Vai a ${L.lv ? L.lv + "° livello" : arcano() || bardo() ? "Trucchetti" : "Orazioni"}">${L.lv ? L.lv + "°" : arcano() || bardo() ? "Trucchetti" : "Orazioni"}</button>`).join("") : "";
+  $("lvJump").innerHTML = lvJumpHtml(ci);
   if (!ci){
     const c = val("classe").trim();
     $("incantesimi").innerHTML = `<section class="level"><div class="lh"><h2>Incantesimi</h2></div><div class="list"><div class="empty-note">${c
@@ -5084,7 +5090,18 @@ function incAutomatismi0(L, s, r){
     // Evoca mostri (solo questi): lo slot è già scalato, quindi si passa alle Evocazioni per scegliere la creatura
     if (r && /^evoca (mostri|alleato naturale) (i|ii|iii|iv|v|vi|vii|viii|ix)$/.test(keyInc(s.n))){ evPagato = L.lv; evSpell = L.lv; setTimeout(() => { tab("evocazioni"); window.scrollTo(0, 0); }, 0); }
 }
-$("incantesimi").addEventListener("click", e => mcIncCon(() => incClick(e)));
+$("incantesimi").addEventListener("click", e => {
+  const esegui = () => mcIncCon(() => conRinvio(() => incClick(e), (() => { try { syncListe(); } catch (er) {} return incLivTocco(e); })()));
+  const b = e.target.closest && e.target.closest("button[data-act]");
+  if (!b || !["cast", "undo", "prep"].includes(b.dataset.act)) return esegui();
+  const chiave = b.dataset.act + ":" + b.dataset.l + ":" + b.dataset.s;
+  if (INC_OCCUPATO && INC_OCCUPATO.k === chiave && Date.now() - INC_OCCUPATO.t < 3000) return;   // doppio tocco durante la lavorazione
+  const occ = INC_OCCUPATO = { k: chiave, t: Date.now() }; const libera = () => { if (INC_OCCUPATO === occ) INC_OCCUPATO = null; };
+  const vai = () => { let r; try { r = esegui(); } catch (er) { libera(); throw er; } Promise.resolve(r).catch(() => {}).finally(() => dopoFotogramma(libera)); };
+  let ok = false; if (INC_ANTICIPO) try { ok = !!mcIncCon(() => anticipoSicuro(b)); } catch (er) { ok = false; }
+  if (!ok) return vai();
+  anticipoSegno(b); dopoFotogramma(vai);
+});
 async function incClick(e){
   const ch = e.target.closest("button[data-ch]");
   if (ch){
@@ -7256,7 +7273,8 @@ function talNotaDef(b, a, lv){ const c = k => modCar(k) ?? 0, cdS = 10 + Math.fl
   const r = talDB(b); if (!r) return null;
   const dove = /Incanalare/.test(r[1]) ? "inc" : /Critico/.test(r[1]) ? "arma" : /Combattimento/.test(r[1]) ? "arma" : null;
   return dove ? [dove, null] : null; }
-function talNote(k){ try { const lv = state.livello, out = [], L = talLista(), visti = new Set();
+function talNote(k){ let sl = ""; try { sl = inSella() ? "1" : "0"; } catch (er) {} return memoRid("§tn|" + k + "|" + state.livello + "|" + sl, () => talNote0(k)); }
+function talNote0(k){ try { const lv = state.livello, out = [], L = talLista(), visti = new Set();
   const sella = inSella();
   L.forEach(x => { if (visti.has(x.b + "|" + x.a)) return; visti.add(x.b + "|" + x.a); if (TAL_SELLA.has(x.b) && !sella && cavAutoOn()) return; const d = talNotaDef(x.b, x.a, lv); if (!d || d[0] !== k) return;
     let tx = d[1]; if (tx == null){ const r = talDB(x.b); tx = r ? r[3] : ""; }
@@ -7598,7 +7616,8 @@ function gruppoHtml(g, ii){
     ${open ? `<div class="list">${g.riposo ? `<div class="row"><span style="flex:1" class="hint">Riposo separato dal personaggio</span><button class="chip" data-griposo="${esc(g.riposo)}">Riposo del compagno</button></div>` : ""}${g.desc ? `<div class="row"><span style="flex:1"><button class="name" data-ginfo="${esc(g.key)}">Descrizione</button></span></div>` : ""}${rows || `<div class="empty-note">Nessun potere.</div>`}</div>` : ""}
   </section>`;
 }
-const tuttiGruppi = () => [...gruppiClasse(), ...gruppiRazza(), ...gruppiTalenti(), ...(() => { try { return gruppiTratti(); } catch (er) { return []; } })(), ...gruppiStato("capacita"), ...gruppiStato("oggetti")];
+const tuttiGruppi = () => memoRid("§tg", tuttiGruppi0);
+const tuttiGruppi0 = () => [...gruppiClasse(), ...gruppiRazza(), ...gruppiTalenti(), ...(() => { try { return gruppiTratti(); } catch (er) { return []; } })(), ...gruppiStato("capacita"), ...gruppiStato("oggetti")];
 const trovaPotere = key => { for (const g of tuttiGruppi()){ const p = g.poteri.find(x => x.key === key); if (p) return { g, p }; } return null; };
 const trovaGruppo = key => tuttiGruppi().find(g => g.key === key);
 
@@ -14005,7 +14024,8 @@ $("shBody").addEventListener("change", e => { const el = e.target.closest && e.t
 $("shBody").addEventListener("click", e => { const b = e.target.closest("button[data-ecmod]"); if (b) ecApri(b.dataset.ecmod); });
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("button[data-ecnuovo], button[data-ecelenco]"); if (!b) return; if (b.dataset.ecnuovo) ecApri(); else ecElenco(); });
 // tutte le chiavi della picklist (file + aggiunte), in ordine alfabetico del nome
-const ecChiavi = () => [...EC_LISTA, ...ecCustom().map(x => "c:" + x.id)].sort((a, b) => ecNome(a).localeCompare(ecNome(b), "it", { sensitivity: "base" }));
+const ecChiavi = () => memoRid("§ec", ecChiavi0);
+const ecChiavi0 = () => [...EC_LISTA, ...ecCustom().map(x => "c:" + x.id)].sort((a, b) => ecNome(a).localeCompare(ecNome(b), "it", { sensitivity: "base" }));
 // voce in Effetti attivi per le voci aggiunte (registrata al bisogno, anche per quelle salvate)
 function ecReg(k){
   registraEffLanciato({ k: "ec:" + k, gruppo: "circ", get n(){ return ecNome(k) + " (circostanza)"; },
@@ -17846,6 +17866,11 @@ document.addEventListener("change", e => { const el = e.target; if (!el || !el.d
 // La chiave è l'intera scheda (meno diario, riquadri aperti e ora del salvataggio) più i contesti temporanei (classe, lancio…):
 // se qualcosa cambia, anche a metà ridisegno, la chiave cambia e il calcolo si rifà. Fuori dal ridisegno nessuna cache.
 let GB_MEMO = null;
+// FLUIDITÀ (v2.7): valori di sola lettura calcolati una volta per ridisegno (poteri e contatori, effetti di circostanza, note dei talenti).
+// Validi solo mentre dura il ridisegno; MEMO_RID_ON = false per tornare al calcolo ripetuto.
+const MEMO_RID_ON = true;
+function memoRid(k, f){ if (!GB_MEMO || !MEMO_RID_ON) return f(); if (GB_MEMO.has(k)) return GB_MEMO.get(k); const v = f(); GB_MEMO.set(k, v); return v; }
+function memoRidAzzera(){ if (GB_MEMO) [...GB_MEMO.keys()].forEach(k => { if (k[0] === "§") GB_MEMO.delete(k); }); }
 function gbMemoKey(perm){ let k = perm ? "P" : "N";
   for (const x in state){ if (x === "diario" || x === "aperti" || x === "savedAt") continue; k += "\u0001" + x + "=" + JSON.stringify(state[x]); }
   return k + "\u0002" + JSON.stringify([MC_CTX, CL_LANCIO, PC_DD_SOLO, MM_CTX, LANCIO_CTX, TAL_NETTO, POZ_CTX, CUR_LID, DUR_PIU]); }
@@ -18468,6 +18493,9 @@ window.addEventListener("resize", min16Q);
       const r = pg().inv[+el.dataset.k.split(".")[1]], m = nval(r.carMax), c = nval(r.carRes);
       if (m != null && (c == null || c > m)) r.carRes = String(m); save(); renderScheda(); return;
     }
+    // FLUIDITÀ (v2.7): spunta Armatura/Scudo equipaggiato visibile subito, ricalcolo un fotogramma dopo (EQUIP_ANTICIPO = false per tornare indietro)
+    if (el.dataset.c && EQUIP_ANTICIPO && /^(armatura|scudo)\.equip$/.test(el.dataset.c)){ pathSet(pg(), el.dataset.c, el.checked);
+      if (!EQUIP_T){ EQUIP_T = true; dopoFotogramma(() => { EQUIP_T = false; computeTotals(); save(); renderScheda(); try { pgR("incantesimi"); } catch (er) {} }); } return; }
     if (el.dataset.c){ pathSet(pg(), el.dataset.c, el.checked);
       // Arma magica / Arma perfetta: alternative fra loro (possono anche essere entrambe spente)
       const mq = el.dataset.c.match(/^(armi\.\d+)\.(magica|perfetta)$/);
@@ -18561,7 +18589,7 @@ let saveTimer = null;
 function saveSoon(){ clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; save(); }, 600); }
 function flushSave(){ if (saveTimer){ clearTimeout(saveTimer); saveTimer = null; save(); } if (SAVE_IDLE) scriviOra(); }
 // scheda chiusa, nascosta o messa in secondo piano subito dopo una modifica: la modifica si scrive sul dispositivo e parte subito verso l'online
-function salvaInUscita(){ try { flushSave(); } catch (er) {} try { if (SYNC.ref && SYNC.timer){ clearTimeout(SYNC.timer); SYNC.timer = null; push(); } } catch (er) {} }
+function salvaInUscita(){ try { if (EQUIP_T){ computeTotals(); save(); } } catch (er) {} try { flushSave(); } catch (er) {} try { if (SYNC.ref && SYNC.timer){ clearTimeout(SYNC.timer); SYNC.timer = null; push(); } } catch (er) {} }
 window.addEventListener("pagehide", salvaInUscita);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") salvaInUscita(); });
 
@@ -20942,7 +20970,8 @@ const PAG_RENDER = { incantesimi: () => renderIncantesimi(), evocazioni: () => r
   creazione: () => renderCrea(), riferimenti: () => renderRiferimenti(), diario: () => renderDiario(), gbonus: () => { if (typeof renderGBonus === "function") renderGBonus(); }, scheda: () => renderScheda(),
   compagno: () => renderCompagno(), pref: () => renderPref(), famiglio: () => renderFamiglio(), eidolon: () => renderEidolon(), apparizione: () => renderApparizione(), forma: () => renderForma() };
 const pagVisibile = id => { const el = $(id); return !!el && !el.hidden; };
-function pgR(id){ if (pagVisibile(id)){ PAG_SPORCHE.delete(id); PAG_RENDER[id](); } else PAG_SPORCHE.add(id); }
+// i test automatici possono chiedere di ridisegnare anche le pagine nascoste (window.__TEST_RENDI_TUTTO), per leggerne il contenuto
+function pgR(id){ if (window.__TEST_RENDI_TUTTO || pagVisibile(id)){ PAG_SPORCHE.delete(id); PAG_RENDER[id](); } else PAG_SPORCHE.add(id); }
 function pagAggiorna(id){ if (!PAG_SPORCHE.has(id)) return; PAG_SPORCHE.delete(id); const m = GB_MEMO; GB_MEMO = m || new Map(); PREF_MEMO = PREF_MEMO || {}; try { PAG_RENDER[id](); } catch (er) { console.error(er); } finally { if (!m){ GB_MEMO = null; PREF_MEMO = null; } } }
 // FLUIDITÀ (v2.5): anche i ridisegni chiamati direttamente da un tocco (es. preparare un incantesimo ridisegna solo Incantesimi)
 // usano la cache degli effetti e delle preferenze per la durata del ridisegno
@@ -20951,8 +20980,74 @@ renderIncantesimi = conMemo(renderIncantesimi); renderPoteri = conMemo(renderPot
 renderEvocazioni = conMemo(renderEvocazioni); renderEvocate = conMemo(renderEvocate); renderCompagno = conMemo(renderCompagno); renderFamiglio = conMemo(renderFamiglio); renderEidolon = conMemo(renderEidolon);
 renderApparizione = conMemo(renderApparizione); renderForma = conMemo(renderForma); renderGBonus = conMemo(renderGBonus); renderRiferimenti = conMemo(renderRiferimenti); renderHeader = conMemo(renderHeader);
 renderGioco = conMemo(renderGioco); renderCrea = conMemo(renderCrea); renderDiario = conMemo(renderDiario); renderPref = conMemo(renderPref);
+// FLUIDITÀ (v2.7): durante un tocco nella vista Incantesimi (lancia, ↺, prepara…) i ridisegni chiesti più volte
+// (dall'automatismo dell'incantesimo, dal salvataggio, dal clic) si fondono in uno solo, eseguito appena finisce il pezzo di codice in corso
+// RIDISEGNO DEL SOLO LIVELLO (v2.7): se un tocco su Lancia, ↺ o Prepara ha cambiato soltanto quel livello di incantesimi,
+// si ridisegna solo la sua sezione (più la colonna laterale); se è cambiato qualunque altro dato si ridisegna tutto come prima.
+// Per tornare indietro basta RIDISEGNO_LIVELLO = false.
+const RIDISEGNO_LIVELLO = true;
+let RINVIO_LIV = null;
+function statoResto(li){ const L = state.livelli, tolto = L[li]; let k; try { L[li] = null; k = JSON.stringify(state, (x, v) => x === "savedAt" || x === "ultimoLancio" ? undefined : v); } finally { L[li] = tolto; } return k + "|" + JSON.stringify([MC_CTX, onlyPrep, editing, delArmed]); }
+function ridisegnaLivello(){ const R = RINVIO_LIV; if (!RIDISEGNO_LIVELLO || !R || RINVIO_TOCCHI > 1) return false;
+  try { syncListe(); if (statoResto(R.li) !== R.pre) return false;
+    const L = state.livelli[R.li]; if (!L || !classeIncant()) return false;
+    const el = document.getElementById("liv-" + L.lv); if (!el || el.closest("[hidden]")) return false;
+    const html = levelSection(L, R.li, descrittoriVietati()); if (!html) return false;
+    el.outerHTML = html; try { $("lvJump").innerHTML = lvJumpHtml(classeIncant()); } catch (er) {} return true; } catch (er) { console.error(er); return false; } }
+// FLUIDITÀ (v2.7) — tocchi in Incantesimi, in due passi reversibili:
+// A) INC_ANTICIPO: quando il risultato è certo (slot libero, nessun blocco, nessuna finestra di scelta) il segno sul pulsante toccato
+//    compare subito (spunta, ×N e ↺, ↺ che sparisce) e solo dopo un fotogramma parte il lavoro vero; il ridisegno finale lo sostituisce con lo stato reale.
+// B) INC_DUE_TEMPI: se il tocco cambia valori della scheda (effetti), prima si ridisegna il livello toccato e un fotogramma dopo tutto il resto.
+// Doppio tocco sullo stesso pulsante mentre il tocco precedente è in lavorazione: ignorato.
+const INC_ANTICIPO = true, INC_DUE_TEMPI = true, EQUIP_ANTICIPO = true;
+let EQUIP_T = false;
+let DUE_TEMPI_T = null, INC_OCCUPATO = null;
+const dopoFotogramma = f => requestAnimationFrame(() => setTimeout(f, 0));
+function livelloSubito(){ const R = RINVIO_LIV; if (!R) return false;
+  try { const L = state.livelli[R.li]; if (!L || !classeIncant()) return false; const el = document.getElementById("liv-" + L.lv); if (!el || el.closest("[hidden]")) return false;
+    const html = levelSection(L, R.li, descrittoriVietati()); if (!html) return false; el.outerHTML = html; return true; } catch (er) { console.error(er); return false; } }
+function dueTempi(){ if (DUE_TEMPI_T) return; DUE_TEMPI_T = true; dopoFotogramma(() => { DUE_TEMPI_T = null; try { rinvioDiretto.all(); } catch (er) { console.error(er); } }); }
+// il tocco è sicuro? (stesse condizioni che incClick controlla prima di agire, senza eseguire nulla)
+function anticipoSicuro(b){ const act = b.dataset.act, L = state.livelli[+b.dataset.l], s = L && b.dataset.s != null ? L.spells[+b.dataset.s] : null; if (!s) return false;
+  const k = keyInc(s.n);
+  if (act === "prep"){ if (s.p) return !(s.c > 0) && !s.pm; return !!canPrep(L, s, slotInfo(L)); }
+  if (act === "undo") return (s.c || 0) > 0 && !recBlocco(k);
+  if (act !== "cast") return false;
+  if (armDruido() || lancioBloccato() || lancioVietoExtra(s.n) || (typeof appOnmyojiVieta === "function" && appOnmyojiVieta(s))) return false;
+  if (L.lv === 1 && k === "arma magica" && msAttiva() && incAutoOk(s.n)) return false;
+  const I0 = slotInfo(L); if (!(I0.normalLeft > 0 || (I0.mode === "separato" && I0.isD(s) && I0.domLeft > 0))) return false;
+  if (incAutoOk(s.n) && COMP_MAT[k] && compMatOk !== k) return false;
+  if (incAutoOk(s.n) && scudoPesante()){ const c = componenti(s.n); if (c.s || !c.noto || c.fd) return false; }
+  if (cureIncOn(k) || danniOn(k) || (incAutoOk(k) && (k === "evoca sciame" || k === "ombra di una evocazione")) || ombraStesso(s.n)) return false;
+  if (metaOn() && metaPerm(s.n).length) return false;
+  return true; }
+// il segno immediato sul pulsante toccato (solo aspetto: lo stato vero lo scrive incClick un istante dopo)
+function anticipoSegno(b){ const act = b.dataset.act, row = b.closest(".row"); if (!row) return;
+  if (act === "prep"){ const on = b.getAttribute("aria-pressed") !== "true"; b.setAttribute("aria-pressed", String(on)); b.textContent = on ? "✓" : ""; row.classList.toggle("off", !on); return; }
+  const casts = row.querySelector(".casts"); if (!casts) return; const cnt = casts.querySelector(".cnt"), n = cnt ? +(cnt.textContent.replace(/\D/g, "")) || 0 : 0;
+  if (act === "cast"){ if (cnt) cnt.textContent = "×" + (n + 1); else { const lb = casts.querySelector('button[data-act="cast"]'); if (lb) lb.insertAdjacentHTML("beforebegin", `<span class="cnt">×1</span><button class="mini" data-act="undo" data-l="${b.dataset.l}" data-s="${b.dataset.s}" aria-label="Annulla un lancio">↺</button>`); } }
+  else if (act === "undo"){ if (n > 1) cnt.textContent = "×" + (n - 1); else { if (cnt) cnt.remove(); b.remove(); } } }
+let RINVIO = 0, RINVIO_ALL = false, RINVIO_INC = false, RINVIO_SIDE = false, RINVIO_Q = false;
+const rinvioDiretto = { all: renderAll, inc: renderIncantesimi, side: renderSide };
+function rinvioQ(){ if (!RINVIO_Q){ RINVIO_Q = true; queueMicrotask(rinvioFlush); } }
+function rinvioFlush(){ RINVIO_Q = false; const a = RINVIO_ALL, i = RINVIO_INC, sd = RINVIO_SIDE; RINVIO_ALL = RINVIO_INC = RINVIO_SIDE = false; if (!a && !i && !sd) return;
+  const prev = RINVIO; RINVIO = 0;
+  try { if (a && INC_DUE_TEMPI && RINVIO_LIV && livelloSubito()) dueTempi(); else if (a) rinvioDiretto.all(); else { const m = GB_MEMO; if (!m){ GB_MEMO = new Map(); PREF_MEMO = {}; } try { if (i && !ridisegnaLivello()) rinvioDiretto.inc(); if (sd || i) rinvioDiretto.side(); } finally { if (!m){ GB_MEMO = null; PREF_MEMO = null; } } } }
+  catch (er) { console.error(er); } finally { RINVIO = prev; RINVIO_TOCCHI = 0; } }
+renderAll = function(){ if (RINVIO){ RINVIO_ALL = true; rinvioQ(); return; } return rinvioDiretto.all.apply(this, arguments); };
+renderIncantesimi = function(){ if (RINVIO){ RINVIO_INC = true; rinvioQ(); return; } return rinvioDiretto.inc.apply(this, arguments); };
+renderSide = function(){ if (RINVIO){ RINVIO_SIDE = true; rinvioQ(); return; } return rinvioDiretto.side.apply(this, arguments); };
+// più tocchi prima di un ridisegno (es. due spunte nello stesso istante): si ridisegna tutto
+let RINVIO_TOCCHI = 0;
+function conRinvio(f, liv){ RINVIO++; RINVIO_TOCCHI++; const prevLiv = RINVIO_LIV; RINVIO_LIV = liv || null; let fatto = false;
+  const fine = () => { if (fatto) return; fatto = true; RINVIO--; try { rinvioFlush(); } finally { RINVIO_LIV = prevLiv; } };
+  let r; try { r = f(); } catch (er) { fine(); throw er; }
+  if (r && typeof r.then === "function") r.then(fine, fine); else fine(); return r; }
+// livello toccato (solo Lancia, ↺ e Prepara) e foto del resto della scheda prima del tocco
+function incLivTocco(e){ const b = e.target.closest && e.target.closest("button[data-act]"); if (!b || !["cast", "undo", "prep"].includes(b.dataset.act)) return null;
+  const li = +b.dataset.l; if (!(li >= 0) || !state.livelli[li]) return null; try { return { li, pre: statoResto(li) }; } catch (er) { return null; } }
 function renderAll0(){ const m = GB_MEMO; try { return renderAll0x(); } finally { if (!m){ GB_MEMO = null; PREF_MEMO = null; } PAG_PRIMO = false; } }
-function renderAll0x(){ try { aggVistaMagia(); } catch (er) {} try { (pg().inv || []).forEach(aniNorm); aniRiassegna(); } catch (er) { console.error(er); } syncListe(); computeTotals(); GB_MEMO = GB_MEMO || new Map(); PREF_MEMO = PREF_MEMO || {}; renderHeader(); pgR("incantesimi"); pgR("evocazioni"); pgR("evocate"); try { navEvocate(); } catch (er) {} pgR("poteri"); pgR("oggetti"); pgR("creazione"); pgR("riferimenti"); pgR("diario"); pgR("gbonus"); pgR("pref"); pgR("scheda"); renderSide(); pgR("compagno"); aggVistaCompagno(); try { pgR("famiglio"); aggVistaFamiglio(); } catch (er) { console.error(er); } try { eidSync(); pgR("eidolon"); aggVistaEidolon(); } catch (er) { console.error(er); } try { appSync(); pgR("apparizione"); aggVistaApparizione(); } catch (er) { console.error(er); } try { aggVistaCav(); } catch (er) {} try { aggVistaOmbra(); } catch (er) {} pgR("forma"); aggVistaForma(); try { areeAgg(); } catch (er) {} }
+function renderAll0x(){ try { aggVistaMagia(); } catch (er) {} try { (pg().inv || []).forEach(aniNorm); aniRiassegna(); } catch (er) { console.error(er); } syncListe(); computeTotals(); GB_MEMO = GB_MEMO || new Map(); PREF_MEMO = PREF_MEMO || {}; renderHeader(); pgR("incantesimi"); pgR("evocazioni"); pgR("evocate"); try { navEvocate(); } catch (er) {} pgR("poteri"); pgR("oggetti"); pgR("creazione"); pgR("riferimenti"); pgR("diario"); pgR("gbonus"); pgR("pref"); pgR("scheda"); renderSide(); pgR("compagno"); aggVistaCompagno(); try { pgR("famiglio"); aggVistaFamiglio(); } catch (er) { console.error(er); } try { eidSync(); memoRidAzzera(); pgR("eidolon"); aggVistaEidolon(); } catch (er) { console.error(er); } try { appSync(); memoRidAzzera(); pgR("apparizione"); aggVistaApparizione(); } catch (er) { console.error(er); } try { aggVistaCav(); } catch (er) {} try { aggVistaOmbra(); } catch (er) {} pgR("forma"); aggVistaForma(); try { areeAgg(); } catch (er) {} }
 
 $("lvMinus").onclick = () => { if (state.livello > 1){ const via = mcRighe()[state.livello - 1]; { const r = ((pg().dvT || {}).righe || [])[state.livello - 1]; if (r) delete r.c; } state.livello--; mcAbilSync(); save(); renderAll(); if (multiOn() || via !== CLASSE.nome) toast(`Tolto il ${state.livello + 1}° livello (${via})`); } };
 $("lvPlus").onclick = () => mcLivelloPiu();

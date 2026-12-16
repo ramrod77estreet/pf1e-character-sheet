@@ -1,5 +1,5 @@
-// Service worker di «Ram Rod TEST 2.6»: tiene tutto sul dispositivo per giocare senza rete. Versione 68d0e3c2a6
-const PRE = "ramrodtest26-", CACHE = PRE + "68d0e3c2a6";
+// Service worker di «Ram Rod TEST 2.6»: tiene tutto sul dispositivo per giocare senza rete. Versione 73f958f504
+const PRE = "ramrodtest26-", CACHE = PRE + "73f958f504";
 const FILE = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./mostri.json", "./dati.json", "./icon-maskable-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith(PRE) && x !== CACHE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
