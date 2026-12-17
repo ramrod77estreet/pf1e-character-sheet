@@ -4,7 +4,7 @@
 .mmriq{border:1px solid #d4af37;border-radius:10px;padding:8px 10px;margin:8px 0}.mmriq p{margin:0 0 6px}.mmriq table{width:100%;border-collapse:collapse}.mmriq th{text-align:left;vertical-align:top;padding:3px 8px 3px 0;color:#d4af37;font-weight:600;white-space:nowrap}.mmriq td{padding:3px 0}.mmdlg .mmanteprima{max-height:40vh;overflow:auto}
 .prefduo{display:grid;grid-template-columns:1fr 1fr;gap:8px 14px}.prefduo>div{display:flex;flex-direction:column;justify-content:space-between}.prefduo .preftg{margin-top:auto}@media (max-width:359px){.prefduo{grid-template-columns:1fr}}
 .bestiario #moQ{width:100%;margin:6px 0}.qbox{position:relative;display:block}.qbox input{width:100%;padding-right:44px}.qbox input::-webkit-search-cancel-button{display:none}.qx{position:absolute;right:2px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:inherit;font-size:24px;line-height:1;opacity:.7;cursor:pointer;padding:0}.qx:hover{opacity:1}.qbox input:placeholder-shown+.qx{display:none}#riferimenti .ricerca .qbox{margin:0 0 10px}#riferimenti .ricerca .qbox #ricQ{margin:0}.bestiario .qbox{margin:6px 0}.bestiario .qbox #moQ{margin:0}.mo-filtri{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px 10px;margin:6px 0}.mo-f{display:flex;flex-direction:column;font-size:13px;gap:2px}.mo-f select{width:100%}.mo-h{margin:12px 0 4px;padding-bottom:2px;border-bottom:1px solid rgba(255,255,255,.15)}.mo-r{margin:2px 0}.mo-fr{padding-left:14px}.mo-c{margin:8px 0 2px}.mo-i{font-style:italic}.badge.mo-mit{background:#6b3fa0;color:#fff}.mo-desc p{white-space:normal}
-button,.chip,.cast,a,select,input,label,summary,[role=button],[data-rif]{touch-action:manipulation}.tocco{filter:brightness(1.35)}button,.chip,.cast,summary,[role=button],.card>h3,.badge{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}main .card:not(:has(.tcb-list,.asel,.gbt,.spt,#gbar)):not(:focus-within){content-visibility:auto;contain-intrinsic-size:auto 320px}
+button,.chip,.cast,a,select,input,label,summary,[role=button],[data-rif]{touch-action:manipulation}.tocco,.attesa{filter:brightness(1.35)}button,.chip,.cast,summary,[role=button],.card>h3,.badge{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}main .card:not(:has(.tcb-list,.asel,.gbt,.spt,#gbar)):not(:focus-within){content-visibility:auto;contain-intrinsic-size:auto 320px}html.edcv .edbox:not(:focus-within){content-visibility:auto;contain-intrinsic-size:auto 900px}
 </style></head><body>
 <meta charset="utf-8">
 <title>Ram Rod TEST 2.6</title>
@@ -7622,6 +7622,10 @@ const trovaPotere = key => { for (const g of tuttiGruppi()){ const p = g.poteri.
 const trovaGruppo = key => tuttiGruppi().find(g => g.key === key);
 
 let edMode = { capacita: false, oggetti: false }, edArmed = null, oggRendT = null;
+// FLUIDITÀ (v2.7): Poteri, Oggetti magici e Compagno ridisegnano subito solo la pagina visibile; le altre si aggiornano quando si aprono.
+// PAGINE_PIGRE_GRUPPI = false per tornare a ridisegnarle tutte subito.
+const PAGINE_PIGRE_GRUPPI = true;
+function rgPag(id){ if (PAGINE_PIGRE_GRUPPI) return pgR(id); PAG_RENDER[id](); }
 function editorHtml(arr){
   const list = state[arr];
   const items = list.map((it, gi) => {
@@ -7673,26 +7677,26 @@ function bindGruppi(box){
     const b = e.target.closest("button"); if (!b) return;
     const d = b.dataset;
     if (d.oggeq != null){ oggToggleEq(+d.oggeq); return; }
-    if (d.scontro){ try { if (pg().sfida){ delete pg().sfida; computeTotals(); } } catch (er) {} tuttiGruppi().forEach(g => g.poteri.forEach(p => { if (p.freq === "scontro") delete state.usi[p.key]; })); save(); renderPoteri(); renderOggetti(); toast("Usi per scontro ricaricati"); return; }
-    if (d.gtoggle){ const g = trovaGruppo(d.gtoggle); const cur = state.aperti[d.gtoggle] ?? (g ? (g.src === "classe" || g.src === "dominio" || g.src === "talenti" || g.src === "razza") : true); state.aperti[d.gtoggle] = !cur; save(); renderPoteri(); renderOggetti(); renderCompagno(); return; }
-    if (d.griposo){ Object.keys(state.usi || {}).forEach(k => { if (k.startsWith(d.griposo)) delete state.usi[k]; }); save(); renderPoteri(); toast("Compagno animale: usi ripristinati"); renderCompagno(); return; }
+    if (d.scontro){ try { if (pg().sfida){ delete pg().sfida; computeTotals(); } } catch (er) {} tuttiGruppi().forEach(g => g.poteri.forEach(p => { if (p.freq === "scontro") delete state.usi[p.key]; })); save(); rgPag("poteri"); rgPag("oggetti"); toast("Usi per scontro ricaricati"); return; }
+    if (d.gtoggle){ const g = trovaGruppo(d.gtoggle); const cur = state.aperti[d.gtoggle] ?? (g ? (g.src === "classe" || g.src === "dominio" || g.src === "talenti" || g.src === "razza") : true); state.aperti[d.gtoggle] = !cur; save(); rgPag("poteri"); rgPag("oggetti"); rgPag("compagno"); return; }
+    if (d.griposo){ Object.keys(state.usi || {}).forEach(k => { if (k.startsWith(d.griposo)) delete state.usi[k]; }); save(); rgPag("poteri"); toast("Compagno animale: usi ripristinati"); rgPag("compagno"); return; }
     if (d.ginfo){ const g = trovaGruppo(d.ginfo); if (g) openGroupSheet(g); return; }
     if (d.pinfo){ const r = trovaPotere(d.pinfo); if (r) openPowerSheet(r.g, r.p); return; }
     if (d.cons){ oggConsuma(d.cons); return; }
     if (d.consundo){ oggConsumaUndo(d.consundo); return; }
     if (d.puse && privUsa(d.pkey)) return;
     if (d.puse && canaleCfg(d.pkey) && (d.pkey !== "classe.incanalare" || /^Incanalare energia/i.test((trovaPotere(d.pkey) || { p: {} }).p.n || ""))){ canaleUsa(d.pkey); return; }
-    if (d.puse){ const max = +d.pmax, u = usi(d.puse); if (u < max){ state.usi[d.puse] = u + 1; fsDopoUso(d.puse); const r = trovaPotere(d.puse); toast(`${r ? r.p.n : "Potere"}: usato`); } save(); renderPoteri(); renderOggetti(); renderIncantesimi(); renderCompagno(); return; }
-    if (d.pundo){ const u = usi(d.pundo); if (u > 0){ state.usi[d.pundo] = Math.max(0, u - ((canaleCfg(d.pkey) || {}).costo || privCosto(d.pkey))); try { oggUndoUso(d.pundo); } catch (er) {} } save(); renderPoteri(); renderOggetti(); renderIncantesimi(); renderCompagno(); return; }
-    if (d.edon){ edMode[d.edon] = !edMode[d.edon]; edArmed = null; flushSave(); renderPoteri(); renderOggetti(); return; }
-    if (d.edfine){ edMode[d.edfine] = false; edArmed = null; flushSave(); renderPoteri(); renderOggetti(); return; }
-    if (d.edaddg){ flushSave(); const a = state[d.edaddg]; a.push({ id: nuovoId("g"), n: "", tipo: "", desc: "", poteri: [{ id: nuovoId("p"), n: "", max: 1, freq: "giorno", txt: "" }] }); save(); renderPoteri(); renderOggetti();
+    if (d.puse){ const max = +d.pmax, u = usi(d.puse); if (u < max){ state.usi[d.puse] = u + 1; fsDopoUso(d.puse); const r = trovaPotere(d.puse); toast(`${r ? r.p.n : "Potere"}: usato`); } save(); rgPag("poteri"); rgPag("oggetti"); rgPag("incantesimi"); rgPag("compagno"); return; }
+    if (d.pundo){ const u = usi(d.pundo); if (u > 0){ state.usi[d.pundo] = Math.max(0, u - ((canaleCfg(d.pkey) || {}).costo || privCosto(d.pkey))); try { oggUndoUso(d.pundo); } catch (er) {} } save(); rgPag("poteri"); rgPag("oggetti"); rgPag("incantesimi"); rgPag("compagno"); return; }
+    if (d.edon){ edMode[d.edon] = !edMode[d.edon]; edArmed = null; flushSave(); rgPag("poteri"); rgPag("oggetti"); return; }
+    if (d.edfine){ edMode[d.edfine] = false; edArmed = null; flushSave(); rgPag("poteri"); rgPag("oggetti"); return; }
+    if (d.edaddg){ flushSave(); const a = state[d.edaddg]; a.push({ id: nuovoId("g"), n: "", tipo: "", desc: "", poteri: [{ id: nuovoId("p"), n: "", max: 1, freq: "giorno", txt: "" }] }); save(); rgPag("poteri"); rgPag("oggetti");
       const el = document.getElementById(`ed-${d.edaddg}-${a.length - 1}-n`); if (el) el.focus(); return; }
-    if (d.edaddp){ flushSave(); const [arr, gi] = d.edaddp.split("."); const it = state[arr][+gi]; it.poteri = it.poteri || []; it.poteri.push({ id: nuovoId("p"), n: "", max: 1, freq: "giorno", txt: "" }); save(); renderPoteri(); renderOggetti(); return; }
-    if (d.eddelp){ const k = "p:" + d.eddelp; if (edArmed !== k){ edArmed = k; renderPoteri(); renderOggetti(); setTimeout(() => { if (edArmed === k){ edArmed = null; renderPoteri(); renderOggetti(); } }, 3000); return; }
-      edArmed = null; flushSave(); const [arr, gi, pi] = d.eddelp.split("."); state[arr][+gi].poteri.splice(+pi, 1); save(); renderPoteri(); renderOggetti(); return; }
-    if (d.eddelg){ const k = "g:" + d.eddelg; if (edArmed !== k){ edArmed = k; renderPoteri(); renderOggetti(); setTimeout(() => { if (edArmed === k){ edArmed = null; renderPoteri(); renderOggetti(); } }, 3000); return; }
-      edArmed = null; flushSave(); const [arr, gi] = d.eddelg.split("."); state[arr].splice(+gi, 1); save(); renderPoteri(); renderOggetti(); return; }
+    if (d.edaddp){ flushSave(); const [arr, gi] = d.edaddp.split("."); const it = state[arr][+gi]; it.poteri = it.poteri || []; it.poteri.push({ id: nuovoId("p"), n: "", max: 1, freq: "giorno", txt: "" }); save(); rgPag("poteri"); rgPag("oggetti"); return; }
+    if (d.eddelp){ const k = "p:" + d.eddelp; if (edArmed !== k){ edArmed = k; rgPag("poteri"); rgPag("oggetti"); setTimeout(() => { if (edArmed === k){ edArmed = null; rgPag("poteri"); rgPag("oggetti"); } }, 3000); return; }
+      edArmed = null; flushSave(); const [arr, gi, pi] = d.eddelp.split("."); state[arr][+gi].poteri.splice(+pi, 1); save(); rgPag("poteri"); rgPag("oggetti"); return; }
+    if (d.eddelg){ const k = "g:" + d.eddelg; if (edArmed !== k){ edArmed = k; rgPag("poteri"); rgPag("oggetti"); setTimeout(() => { if (edArmed === k){ edArmed = null; rgPag("poteri"); rgPag("oggetti"); } }, 3000); return; }
+      edArmed = null; flushSave(); const [arr, gi] = d.eddelg.split("."); state[arr].splice(+gi, 1); save(); rgPag("poteri"); rgPag("oggetti"); return; }
   });
   box.addEventListener("input", e => {
     const el = e.target;
@@ -7705,7 +7709,7 @@ function bindGruppi(box){
     const mo = p.match(/^oggetti\.(\d+)\.(tipo|poteri\.\d+\.(fx[RCV]|fxInc|fxCl|nota|notaDove|txt))$/);
     if (mo){ if (mo[2] === "tipo"){ const it = state.oggetti[+mo[1]]; oggControllaSlot(it);
         if (oggCons(it)) (it.poteri || []).forEach(pw => { if (pw.passivo == null && (pw.freq || "giorno") === "giorno" && (parseInt(pw.max, 10) || 1) === 1 && !usi(it.id + "." + pw.id)) pw.freq = "singolo"; });   // nuova pergamena/pozione: uso singolo
-        oggConsNorm(it); save(); renderOggetti(); }
+        oggConsNorm(it); save(); rgPag("oggetti"); }
       if (mo[3] === "fxR" && String(el.value) === String(GB_R.velD)){ const pw = pathGet(state, p.replace(/\.fxR$/, "")); if (pw && !pw.fxC) pw.fxC = "potenziamento"; }
       if (mo[3] === "fxR"){ const pw = pathGet(state, p.replace(/\.fxR$/, "")); if (pw){ const isRd = RD_TIPI.some(x => x[0] === pw.fxC);
         if (el.value === "rd"){ if (!isRd) pw.fxC = "—"; if (!(parseInt(pw.fxV, 10) > 0)) pw.fxV = "1"; } else if (isRd) delete pw.fxC;
@@ -7715,18 +7719,18 @@ function bindGruppi(box){
       if (mo[3] === "fxR" && el.value === "inc"){ const pw = pathGet(state, p.replace(/\.fxR$/, ""));
         if (pw && pw.passivo != null){ delete pw.passivo; pw.freq = "giorno"; pw.max = pw.max || 1; toast("Effetto INCANTESIMO: il potere passa a «Usi al giorno» (scegli fra usi al giorno e usi per scontro)"); } }
       if (mo[3] === "fxInc"){ const pw = pathGet(state, p.replace(/\.fxInc$/, "")), k = parseInt(pw && pw.fxCl, 10); if (k && k < clMinInc(pw.fxInc)) pw.fxCl = ""; }   // livello fisso sotto il minimo del nuovo incantesimo: torna al minimo
-      if (mo[3] === "fxR" || mo[3] === "fxInc" || mo[3] === "fxCl"){ save(); renderOggetti(); const f = document.getElementById(`ed-${p.replace(/\.fx(R|Inc|Cl)$/, "")}-${mo[3] === "fxR" ? "fr" : mo[3] === "fxCl" ? "fl" : "fi"}`); if (f) f.focus(); }
-      clearTimeout(oggRendT); oggRendT = setTimeout(() => { computeTotals(); save(); try { renderScheda(); renderSide(); if (typeof renderGBonus === "function") renderGBonus(); } catch (er) {} }, mo[3] === "txt" ? 400 : 0); return; }
+      if (mo[3] === "fxR" || mo[3] === "fxInc" || mo[3] === "fxCl"){ save(); rgPag("oggetti"); const f = document.getElementById(`ed-${p.replace(/\.fx(R|Inc|Cl)$/, "")}-${mo[3] === "fxR" ? "fr" : mo[3] === "fxCl" ? "fl" : "fi"}`); if (f) f.focus(); }
+      clearTimeout(oggRendT); oggRendT = setTimeout(() => { computeTotals(); save(); try { rgPag("scheda"); renderSide(); rgPag("gbonus"); } catch (er) {} }, mo[3] === "txt" ? 400 : 0); return; }
     saveSoon();
   });
   box.addEventListener("change", e => {
     const el = e.target; if (!el.dataset.edtipo) return;
     const p = pathGet(state, el.dataset.edtipo);
-    if (el.value === "passivo" && p.fxR === "inc"){ toast("Con effetto INCANTESIMO scegli fra usi al giorno e usi per scontro"); renderOggetti(); return; }
+    if (el.value === "passivo" && p.fxR === "inc"){ toast("Con effetto INCANTESIMO scegli fra usi al giorno e usi per scontro"); rgPag("oggetti"); return; }
     if (el.value === "singolo"){ delete p.passivo; p.freq = "singolo"; p.max = 1; }
     else if (el.value === "passivo"){ p.passivo = p.passivo || "Sempre attivo"; delete p.max; delete p.freq; }
     else { delete p.passivo; p.freq = el.value; p.max = p.max || 1; }
-    save(); renderPoteri(); renderOggetti();
+    save(); rgPag("poteri"); rgPag("oggetti");
   });
 }
 bindGruppi($("poteri")); bindGruppi($("oggetti")); bindGruppi($("compagno"));
@@ -8006,7 +8010,9 @@ function dvTabella(){ const T = pg().dvT; if (!T) return ""; const on = state.ap
     <div class="bar"><button class="chip" data-dvadd="1">Aggiungi modificatore</button></div>
     <p class="hint">PF massimi = per ogni livello il dado + COS (minimo 1) + classe preferita, più Robustezza e gli altri modificatori, meno i livelli negativi. Il campo Massimi si calcola da qui e non si scrive a mano; la COS temporanea (ira, Resistenza dell'orso…) cambia i massimi e gli attuali.${(T.altri || []).some(x => nval(x.v) && !String(x.f || "").trim()) ? ' <span class="warn" style="display:inline">Indica la fonte di ogni modificatore.</span>' : ""}</p></div>`; }
 document.addEventListener("click", e => { const b = e.target.closest && e.target.closest("[data-dvtog],[data-dvadd],[data-dvadel]"); if (!b) return; const T = pg().dvT; if (!T) return;
-  if (b.dataset.dvtog){ state.aperti["pf.dv"] = !(state.aperti["pf.dv"] === true); }
+  if (b.dataset.dvtog){ state.aperti["pf.dv"] = !(state.aperti["pf.dv"] === true);
+    // FLUIDITÀ (v2.7): aprire/chiudere non cambia valori: si ridisegna solo la tabella dei dadi vita (RIQUADRI_LOCALI = false per tornare al ridisegno completo)
+    if (RIQUADRI_LOCALI){ try { const h = conMemo(() => mcFuori(dvTabella))(); document.querySelectorAll(".dvbox").forEach(x => { x.outerHTML = h; }); save(); return; } catch (er) { console.error(er); } } }
   else if (b.dataset.dvadd){ (T.altri = T.altri || []).push({ v: "", f: "" }); state.aperti["pf.dv"] = true; }
   else T.altri.splice(+b.dataset.dvadel, 1);
   computeTotals(); save(); renderAll(); });
@@ -14599,7 +14605,7 @@ function cardTratti(){
 document.addEventListener("change", e => {
   const el = e.target; if (!el.dataset) return;
   if (el.dataset.tralt != null){ const r = razzaTratti(); if (!r) return; const T = pg().trattiAlt = pg().trattiAlt || {}, L = new Set(T[r] || []);
-    if (el.checked) L.add(el.dataset.tralt); else L.delete(el.dataset.tralt); T[r] = [...L]; trAltAperto = true; computeTotals(); save(); renderAll(); return; }
+    if (el.checked) L.add(el.dataset.tralt); else L.delete(el.dataset.tralt); T[r] = [...L]; trAltAperto = true; talRicalcola(); return; }
   if (el.dataset.rzsc){ const S = pg().rzScelte = pg().rzScelte || {}; if (el.value) S[el.dataset.rzsc] = el.value; else delete S[el.dataset.rzsc]; computeTotals(); save(); renderAll(); return; }
   if (el.dataset.tradott != null){ if (el.value) pg().origineAdottiva = el.value; else delete pg().origineAdottiva; trAltAperto = true; computeTotals(); save(); renderAll(); }
 });
@@ -18449,7 +18455,7 @@ window.addEventListener("resize", min16Q);
     if (e.target.dataset && e.target.dataset.k === "pf.tmp"){ pathSet(pg(), "pf.tmp", e.target.value); tmpRiconcilia(pg()); e.target.value = val("pf.tmp"); computeTotals(); save(); try { renderSide(); } catch (er) {} return; }
     if (e.target.dataset && e.target.dataset.armasel){ const i = parseInt(e.target.value, 10); if (i > 0) usaArma(i); else if (i === -1) riponiArma(); return; }
     if (e.target.tagName === "SELECT" && e.target.dataset.k) flushSave();   // scelta da elenco: si salva subito
-    if (e.target.dataset && /^talenti\.\d+\.(liv|desc)$/.test(e.target.dataset.k || "")){ pathSet(pg(), e.target.dataset.k, e.target.value); flushSave(); computeTotals(); save(); renderAll(); return; }
+    if (e.target.dataset && /^talenti\.\d+\.(liv|desc)$/.test(e.target.dataset.k || "")){ pathSet(pg(), e.target.dataset.k, e.target.value); flushSave(); talRicalcola(); return; }
     if (e.target.dataset && e.target.dataset.k === "classe"){   // abilità di classe: le spunte seguono la nuova classe
       // le spunte della classe lasciata si conservano, così tornando a quella classe si ritrovano (anche quelle aggiunte a mano)
       // skCl2: memoria per classe (la vecchia skCl poteva contenere spunte salvate sotto la classe sbagliata e non si usa più)
@@ -18516,7 +18522,10 @@ window.addEventListener("resize", min16Q);
     if (b.dataset.mintog){ const id = b.dataset.mintog, on = !minAperto(id); setMinAperto(id, on);
       const sec = b.closest("section");
       if (b.dataset.minsel){ const nb = sec && sec.querySelector(b.dataset.minsel); if (nb) nb.hidden = !on; const sm = sec && sec.querySelector("[data-minsum]"); if (sm) sm.hidden = on; } else if (sec) sec.classList.toggle("minimo", !on);
-      if (id === "cont"){ renderScheda(); return; }   // aggiorna le cariche residue dei contatori liberi
+      if (id === "cont"){ if (!RIQUADRI_LOCALI){ renderScheda(); return; }   // aggiorna le cariche residue dei contatori liberi
+        // FLUIDITÀ (v2.7): il riquadro si apre/chiude subito, l'aggiornamento delle cariche arriva un fotogramma dopo
+        b.setAttribute("aria-expanded", on); const ch0 = b.querySelector(".pfchev"); if (ch0) ch0.textContent = on ? "▾" : "▸";
+        if (!CONT_T){ CONT_T = true; dopoFotogramma(() => { CONT_T = false; renderScheda(); }); } return; }
       b.setAttribute("aria-expanded", on); const ch = b.querySelector(".pfchev"); if (ch) ch.textContent = on ? "▾" : "▸"; return; }
     if (b.dataset.pfnote){ const on = !pfNoteAperte(); setMinAperto("pf", on);
       const sec = b.closest("section"), nb = sec && sec.querySelector(".pfnote"); if (nb) nb.hidden = !on;
@@ -18559,7 +18568,7 @@ window.addEventListener("resize", min16Q);
     if (b.dataset.taledit){ talEdit = true; renderScheda(); return; }
     if (b.dataset.taladd){ flushSave(); const a = pg().talenti = pg().talenti || []; a.push(talPostiOn() ? { liv: "", desc: "", slot: "x" } : { liv: "", desc: "" }); save(); renderScheda(); return; }
     if (b.dataset.taldel != null && b.dataset.taldel !== "" && talPostiOn()){ flushSave(); const r = (pg().talenti || [])[+b.dataset.taldel]; if (r && r.slot && r.slot !== "x"){ if (talBloccata(r)){ toast("Si può cambiare solo l'ultimo talento scelto"); return; } r.desc = ""; delete r.verifica; delete r.arg; delete r.ord; } else (pg().talenti || []).splice(+b.dataset.taldel, 1); computeTotals(); save(); renderAll(); return; }
-    if (b.dataset.taldel != null && b.dataset.taldel !== ""){ flushSave(); (pg().talenti || []).splice(+b.dataset.taldel, 1); computeTotals(); save(); renderAll(); return; }
+    if (b.dataset.taldel != null && b.dataset.taldel !== ""){ flushSave(); (pg().talenti || []).splice(+b.dataset.taldel, 1); talRicalcola(); return; }
     if (b.dataset.talsalva){ flushSave(); pg().talenti = (pg().talenti || []).filter(x => x && String(x.desc || "").trim()); talEdit = false; computeTotals(); save(); renderAll(); toast("Talenti salvati"); return; }
     if (b.dataset.invinfo != null && b.dataset.invinfo !== ""){ flushSave(); openInvInfo(+b.dataset.invinfo); return; }
     if (b.dataset.invpos){ invPos = !invPos; try { localStorage.setItem(KEY + ":invPos", invPos ? "1" : "0"); } catch(er){} renderScheda(); return; }
@@ -21003,6 +21012,34 @@ const INC_ANTICIPO = true, INC_DUE_TEMPI = true, EQUIP_ANTICIPO = true;
 let EQUIP_T = false;
 let DUE_TEMPI_T = null, INC_OCCUPATO = null;
 const dopoFotogramma = f => requestAnimationFrame(() => setTimeout(f, 0));
+// FLUIDITÀ (v2.7): Combattimento e Trasformazione. Le azioni che ridisegnano la scheda mostrano subito il tocco (pulsante evidenziato,
+// valore del menu già cambiato) ed eseguono il loro gestore, invariato, un fotogramma dopo. Doppio tocco sullo stesso pulsante ignorato
+// finché l'azione è in corso. TOCCO_DIFFERITO = false per tornare all'esecuzione immediata; RIQUADRI_LOCALI = false per Dadi vita e Contatori.
+const TOCCO_DIFFERITO = true, RIQUADRI_LOCALI = true;
+// FLUIDITÀ (v2.7): TAL_UN_CALCOLO = false per tornare al doppio ricalcolo dei totali in Talenti; EDITOR_LEGGERO = false per impaginare subito
+// tutti gli oggetti dell'editor (con true il browser impagina solo quelli sullo schermo). DIFF_ESTESO = false per limitare il tocco differito
+// a Combattimento e Trasformazione (escludendo editor degli oggetti, Talenti e menu della scheda).
+const TAL_UN_CALCOLO = true, EDITOR_LEGGERO = true, DIFF_ESTESO = true;
+function talRicalcola(){ if (TAL_UN_CALCOLO){ renderAll(); save(); } else { computeTotals(); save(); renderAll(); } }
+try { if (EDITOR_LEGGERO) document.documentElement.classList.add("edcv"); } catch (er) {}
+let CONT_T = false;
+const DIFF_CLICK = "#scheda [data-dvadd], #scheda [data-dvadel], #scheda [data-stopfx], #scheda [data-conddel], #scheda [data-ecfp], #scheda .d-eff button.cast, #scheda .d-eff .evrnd button, #scheda [data-apr], #forma [data-fsfine], #forma [data-fstipo]";
+const DIFF_CHANGE = "#scheda select[data-condadd], #scheda select[data-mzsel], #scheda select[data-armasel], #forma select[data-fscrea]";
+// estensione (DIFF_ESTESO): editor di Poteri e Oggetti magici, Talenti in modifica, menu della scheda (Armi, Talenti, Anagrafica…).
+// Esclusi i comandi che spostano il cursore in un campo nuovo (Aggiungi oggetto, Aggiungi talento): la tastiera deve aprirsi col tocco.
+const DIFF_CLICK_X = "#oggetti [data-edon], #oggetti [data-edfine], #oggetti [data-edaddp], #oggetti [data-eddelp], #oggetti [data-eddelg], #oggetti [data-oggeq], #poteri [data-edon], #poteri [data-edfine], #poteri [data-edaddp], #poteri [data-eddelp], #poteri [data-eddelg], #scheda [data-taldel], #scheda [data-talsalva]";
+const DIFF_CHANGE_X = "#oggetti select[data-edtipo], #poteri select[data-edtipo], #scheda select[data-k], #scheda input[type=checkbox][data-tralt]";
+const DIFF_INPUT_X = "#scheda select[data-k]";
+const DIFF_RIPETUTI = new WeakSet(), DIFF_OCC = new WeakSet();
+function diffIntercetta(e, sel, crea, selX){ if (!TOCCO_DIFFERITO || DIFF_RIPETUTI.has(e)) return; const t = e.target; let el = t && t.closest && t.closest(sel);
+  if (!el && DIFF_ESTESO && selX) el = t && t.closest && t.closest(selX); if (!el) return;
+  if ((e.type === "click" && el.matches("input, label")) || el.disabled) return;
+  e.stopImmediatePropagation(); const click = e.type === "click"; if (click) e.preventDefault();
+  if (click){ if (DIFF_OCC.has(el)) return; DIFF_OCC.add(el); el.classList.add("attesa"); }
+  dopoFotogramma(() => { try { const dove = t.isConnected ? t : el; if (dove.isConnected){ const n = crea(); DIFF_RIPETUTI.add(n); dove.dispatchEvent(n); } } finally { DIFF_OCC.delete(el); el.classList.remove("attesa"); } }); }
+window.addEventListener("click", e => diffIntercetta(e, DIFF_CLICK, () => new MouseEvent("click", { bubbles: true, cancelable: true, view: window }), DIFF_CLICK_X), true);
+window.addEventListener("change", e => diffIntercetta(e, DIFF_CHANGE, () => new Event("change", { bubbles: true }), DIFF_CHANGE_X), true);
+window.addEventListener("input", e => { if (e.target && e.target.tagName === "SELECT") diffIntercetta(e, "#__nessuno", () => new Event("input", { bubbles: true }), DIFF_INPUT_X); }, true);
 function livelloSubito(){ const R = RINVIO_LIV; if (!R) return false;
   try { const L = state.livelli[R.li]; if (!L || !classeIncant()) return false; const el = document.getElementById("liv-" + L.lv); if (!el || el.closest("[hidden]")) return false;
     const html = levelSection(L, R.li, descrittoriVietati()); if (!html) return false; el.outerHTML = html; return true; } catch (er) { console.error(er); return false; } }
