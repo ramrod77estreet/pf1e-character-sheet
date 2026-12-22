@@ -7412,7 +7412,7 @@ function conCl(cl, fn){ if (cl == null) return fn(); const prima = effLanciatiAt
   try { return fn(); } finally { CL_LANCIO = v0;
     try { effLanciatiAttivi().filter(e => !prima.includes(e.k)).forEach(e => { const g = pg()[e.k]; if (g && typeof g === "object" && g.cl == null) g.cl = cl; }); save(); } catch (er) {} } }
 // Nota in tabella: sotto la descrizione del potere, MOSTRA DESCRIZIONE IN TABELLA e la tabella dove mostrarla
-const OGG_NOTE_DOVE = [["arma", "Arma primaria"], ["ts", "Tiri Salvezza"], ["abil", "Abilità"], ["car", "Caratteristiche"], ["ca", "Classe Armatura"], ["pf", "Punti Ferita"], ["mov", "Attacco e Movimento"], ["arm", "Armatura e scudo"]];
+const OGG_NOTE_DOVE = [["arma", "Arma primaria"], ["ts", "Tiri Salvezza"], ["abil", "Abilità"], ["car", "Caratteristiche"], ["ca", "Classe Armatura"], ["pf", "Punti Ferita"], ["mov", "Attacco e Movimento"], ["sensi", "Sensi PG"], ["arm", "Armatura e scudo"]];
 const oggNote = k => { const h = oggNoteT(k); if (k !== "mov" || typeof sensoPuro !== "function") return h; return h.replace(/<p class="hint[^"]*">\s*<b[^>]*>[\s\S]*?<\/b>\s*-?\s*([\s\S]*?)<\/p>/g, (all, txt) => sensoPuro(txt) ? "" : all); };
 const oggNoteT = k => (typeof famNote === "function" ? famNote(k) : "") + oggNote0(k) + (typeof armNote === "function" ? armNote(k) : "") + (typeof talNote === "function" ? talNote(k) : "") + (typeof stirpeNote === "function" ? stirpeNote(k) : "") + (typeof classeNote === "function" ? classeNote(k) : "") + (typeof razzaNote === "function" ? razzaNote(k) : "");
 const oggNote0 = k => { try { return oggAttivi().flatMap(it => (it.poteri || []).filter(pw => pw.nota && pw.notaDove === k && String(pw.txt || "").trim())
@@ -14753,6 +14753,10 @@ function sensiDaNote(html, cat){ const out = []; String(html || "").replace(/<p 
 function sensiPg(){ const L = [], sicuro = f => { try { return f() || ""; } catch (er) { return ""; } };
   L.push(...sensiDaNote(sicuro(() => razzaNote("mov")), "Razza"), ...sensiDaNote(sicuro(() => classeNote("mov")), "Classe"), ...sensiDaNote(sicuro(() => stirpeNote("mov")), "Stirpe"),
     ...sensiDaNote(sicuro(() => talNote("mov")), "Talento"), ...sensiDaNote(sicuro(() => oggNote0("mov")), "Oggetto"), ...sensiDaNote(sicuro(() => armNote("mov")), "Equipaggiamento"));
+  // v2.5.7: poteri di oggetto con nota in tabella «Sensi PG»: un senso riconoscibile diventa una riga vera (confrontata con gli altri), altrimenti riga col nome dell'oggetto e il testo
+  try { oggAttivi().forEach(it => (it.poteri || []).forEach(pw => { const tx = String(pw.txt || "").trim(); if (!pw.nota || pw.notaDove !== "sensi" || !tx) return; const fonte = "Oggetto: " + (it.n || "Oggetto");
+    if (sensoPuro(tx)) sensoParti(tx).forEach(x => { const m = x.match(SENSO_RX); if (m) L.push({ s: m[1].toLowerCase(), m: m[2] ? parseFloat(m[2].replace(",", ".")) : null, fonte, temp: false, nota: (tx.match(/\(([^)]*)\)/) || [])[1] || "" }); });
+    else L.push({ s: "\u0001ogg\u0001" + (it.n || "") + "\u0001" + tx, nome: it.n || "Oggetto", m: null, fonte, temp: false, testo: tx }); })); } catch (er) {}
   // razze base (tratti senza regole generate): scurovisione 18 m e visione crepuscolare dai nomi dei tratti attivi
   try { if (pref().razza !== false){ const TN = rzTrattiAttiviNomi(), rz = val("razza");
     if (TN.includes("scurovisione") && !L.some(x => x.s === "scurovisione" && /^Razza/.test(x.fonte))) L.push({ s: "scurovisione", m: 18, fonte: `Razza: ${rz} (Scurovisione)`, temp: false });
@@ -14765,11 +14769,11 @@ function sensiPg(){ const L = [], sicuro = f => { try { return f() || ""; } catc
   // per lo stesso senso vale la portata maggiore; a parità resta il primo
   const best = {}; L.forEach(x => { const b = best[x.s]; if (!b || (x.m || 0) > (b.m || 0)) best[x.s] = x; });
   L.forEach(x => { x.attivo = best[x.s] === x; x.sup = x.attivo ? null : best[x.s]; }); return L; }
-const sensoNome = x => x.s.charAt(0).toUpperCase() + x.s.slice(1) + (x.m ? " " + String(x.m).replace(".", ",") + " m" : "");
-function sensiRiepilogo(){ const L = sensiPg().filter(x => x.attivo); return { t: L.map(sensoNome).join(", ").replace(/^./, c => c.toUpperCase()), temp: L.some(x => x.temp), n: L.length }; }
+const sensoNome = x => x.testo ? x.nome : x.s.charAt(0).toUpperCase() + x.s.slice(1) + (x.m ? " " + String(x.m).replace(".", ",") + " m" : "");
+function sensiRiepilogo(){ const L = sensiPg().filter(x => x.attivo && !x.testo); return { t: L.map(sensoNome).join(", ").replace(/^./, c => c.toUpperCase()), temp: L.some(x => x.temp), n: L.length }; }
 function gruppoSensi(){ const L = sensiPg(), nome = (String(val("nome") || "").trim() || "personaggio").toUpperCase();
   const P = L.map((x, i) => ({ key: "sensi." + i, n: sensoNome(x), passivo: x.attivo ? (x.temp ? "temporaneo" : "attivo") : "superato", singolo: true,
-    info: `${x.fonte}${x.temp ? " · temporaneo, finché l'effetto è attivo" : ""}${x.sup ? ` · superato da ${sensoNome(x.sup)} (${x.sup.fonte})` : ""}${x.nota ? " · " + x.nota : ""}`, txt: (COMP_GLOSS[x.s] || "") + `\n\nFonte: ${x.fonte}` }));
+    info: `${x.testo ? x.testo + " · " : ""}${x.fonte}${x.temp ? " · temporaneo, finché l'effetto è attivo" : ""}${x.sup ? ` · superato da ${sensoNome(x.sup)} (${x.sup.fonte})` : ""}${x.nota ? " · " + x.nota : ""}`, txt: (x.testo || COMP_GLOSS[x.s] || "") + `\n\nFonte: ${x.fonte}` }));
   P.push({ key: "sensi.man", n: "Altri sensi", passivo: "a mano", singolo: true, info: "(aggiungi effetti non gestiti dalla scheda a mano, separati da virgole)",
     extra: `<input type="text" data-sensiman="1" value="${esc(pg().sensiMan || "")}" placeholder="es. vista cieca 9 m" aria-label="Altri sensi inseriti a mano" style="width:100%;margin-top:4px">`, txt: "" });
   return { key: "sensi", n: "SENSI DI " + nome, tipo: `${(n => n === 1 ? "1 senso valido" : n + " sensi validi")(L.filter(x => x.attivo).length)} · dalla razza, dalla classe, dai talenti, dagli oggetti e dagli effetti attivi; per lo stesso senso vale la portata maggiore`, desc: "", src: "sensi", poteri: P }; }
